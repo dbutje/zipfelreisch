@@ -1,0 +1,122 @@
+@import "tailwindcss";
+
+:root {
+  --bg-primary: #090d09;
+  --bg-secondary: #111711;
+  --bg-card: #151d15;
+  --border-color: #2a3928;
+  --accent-primary: #eab308;
+  --accent-secondary: #ea580c;
+  --accent-moss: #4d7c2b;
+  --text-primary: #ecead8;
+  --text-muted: #9ca38f;
+}
+
+[data-theme="classified_amber"] {
+  --bg-primary: #0a0a0c;
+  --bg-secondary: #121318;
+  --bg-card: #181a20;
+  --border-color: #2e323d;
+  --accent-primary: #f59e0b;
+  --accent-secondary: #d97706;
+  --accent-moss: #b45309;
+}
+
+[data-theme="crimson_ops"] {
+  --bg-primary: #0c0808;
+  --bg-secondary: #160e0e;
+  --bg-card: #1e1313;
+  --border-color: #3d2222;
+  --accent-primary: #ef4444;
+  --accent-secondary: #f97316;
+  --accent-moss: #991b1b;
+}
+
+[data-theme="cyber_swamp"] {
+  --bg-primary: #060d09;
+  --bg-secondary: #0b1911;
+  --bg-card: #0f2217;
+  --border-color: #1d402b;
+  --accent-primary: #22c55e;
+  --accent-secondary: #eab308;
+  --accent-moss: #15803d;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  overflow-x: hidden;
+}
+
+.font-mono-classified {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.font-display {
+  font-family: 'Space Grotesk', sans-serif;
+}
+
+.font-syndicate {
+  font-family: 'Cinzel', serif;
+}
+
+/* Subtle tactical grid & scanline overlay */
+.bg-tactical-grid {
+  background-size: 36px 36px;
+  background-image: 
+    linear-gradient(to right, rgba(234, 179, 8, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(77, 124, 43, 0.05) 1px, transparent 1px);
+}
+
+.scanline-overlay {
+  background: linear-gradient(
+    to bottom,
+    rgba(255,255,255,0),
+    rgba(255,255,255,0) 50%,
+    rgba(0, 0, 0, 0.18) 50%,
+    rgba(0, 0, 0, 0.18)
+  );
+  background-size: 100% 4px;
+}
+
+/* Glowing Cigar Ember animation */
+@keyframes emberPulse {
+  0%, 100% {
+    box-shadow: 0 0 8px rgba(234, 88, 12, 0.6), 0 0 18px rgba(239, 68, 68, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 14px rgba(234, 88, 12, 0.95), 0 0 28px rgba(239, 68, 68, 0.65);
+  }
+}
+
+.ember-glow {
+  animation: emberPulse 2.8s infinite ease-in-out;
+}
+
+/* Shake animation for invalid password / wrong answer */
+@keyframes terminalShake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+
+.animate-shake {
+  animation: terminalShake 0.4s ease-in-out;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #0a0e0a;
+}
+::-webkit-scrollbar-thumb {
+  background: #283626;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #eab308;
+}
