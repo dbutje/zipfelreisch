@@ -188,26 +188,26 @@ const DecryptionHelperGate: React.FC<{
         <div className="flex items-center gap-2">
           <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
           <span>
-            <strong className="text-amber-300">{helperTitle}</strong> is currently locked.
+            <strong className="text-amber-300">{helperTitle}</strong> is momenteel vergrendeld.
           </span>
         </div>
         <div className="flex items-center gap-2 text-[11px]">
           {mode === 'after_attempts' && (
             <span className="rounded bg-[#141d14] border border-[#263524] px-2.5 py-1 text-amber-200">
-              Unlocks after {remAttempts} more failed {remAttempts === 1 ? 'attempt' : 'attempts'}
+              Ontgrendelt na nog {remAttempts} foute {remAttempts === 1 ? 'poging' : 'pogingen'}
             </span>
           )}
           {mode === 'after_time' && (
             <span className="inline-flex items-center gap-1 rounded bg-[#141d14] border border-[#263524] px-2.5 py-1 text-amber-200">
               <Clock className="w-3 h-3 text-amber-400" />
-              Unlocks in {formatCountdownMmSs(remSeconds)}
+              Ontgrendelt over {formatCountdownMmSs(remSeconds)}
             </span>
           )}
           {(mode === 'after_attempts_or_time' || !mode) && (
             <span className="inline-flex items-center gap-1.5 rounded bg-[#141d14] border border-[#263524] px-2.5 py-1 text-amber-200">
               <Clock className="w-3 h-3 text-amber-400" />
-              Unlocks after {remAttempts} more failed {remAttempts === 1 ? 'try' : 'tries'} OR in{' '}
-              {formatCountdownMmSs(remSeconds)}
+              Ontgrendelt na nog {remAttempts} foute {remAttempts === 1 ? 'poging' : 'pogingen'} OF
+              over {formatCountdownMmSs(remSeconds)}
             </span>
           )}
         </div>
@@ -220,14 +220,14 @@ const DecryptionHelperGate: React.FC<{
       <div className="flex items-center justify-between rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-2.5">
         <div className="flex items-center gap-2 text-xs font-mono-classified text-amber-300 font-bold">
           <Wrench className="w-3.5 h-3.5 text-amber-400" />
-          <span>{helperTitle} Available</span>
+          <span>{helperTitle} Beschikbaar</span>
         </div>
         <button
           type="button"
           onClick={onToggleOpen}
           className="rounded-lg bg-amber-500 px-3 py-1 font-mono-classified text-xs font-bold uppercase text-black hover:bg-amber-400 transition cursor-pointer"
         >
-          {isOpen ? 'Hide Decryption Helper' : '🛠️ Open Decryption Helper'}
+          {isOpen ? 'Verberg Hulpmiddel' : '🛠️ Open Ontsleutelhulp'}
         </button>
       </div>
 
@@ -660,7 +660,7 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
         {/* Raw Scrambled Cipher Always Shown */}
         <div className="rounded-xl border border-[#253423] bg-[#080b08] p-4 text-center">
           <span className="text-[10px] font-mono-classified uppercase tracking-widest text-[#9ca38f] block mb-1.5">
-            // SCRAMBLED ANAGRAM LETTERS
+            // GEHUSSSELDE ANAGRAM-LETTERS
           </span>
           <div className="font-mono-classified text-xl sm:text-2xl font-extrabold tracking-[0.35em] text-amber-400">
             {widgetPayload.tiles.join(' - ')}
@@ -669,7 +669,7 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
 
         {/* Interactive Tile Snap Helper (Gated) */}
         <DecryptionHelperGate
-          helperTitle="Interactive Anagram Tile Builder"
+          helperTitle="Interactief Anagram Letterbord"
           mode={helperMode}
           reqAttempts={reqAttempts}
           reqMinutes={reqMinutes}
@@ -688,7 +688,7 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
               className="inline-flex items-center gap-1 rounded-lg border border-[#2c3d2a] bg-[#141e14] px-2.5 py-1 text-[11px] font-mono-classified text-amber-300 hover:bg-amber-500/20 cursor-pointer"
             >
               <Shuffle className="w-3 h-3" />
-              <span>Shuffle</span>
+              <span>Husselen</span>
             </button>
             <button
               type="button"
@@ -700,7 +700,7 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
               className="inline-flex items-center gap-1 rounded-lg border border-[#2c3d2a] bg-[#141e14] px-2.5 py-1 text-[11px] font-mono-classified text-[#9ca38f] hover:text-white cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" />
-              <span>Reset</span>
+              <span>Opnieuw</span>
             </button>
           </div>
 
@@ -754,7 +754,7 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
         {/* Raw Encrypted Cryptogram Always Shown */}
         <div className="rounded-xl border border-[#253423] bg-[#080b08] p-4 text-center">
           <span className="text-[10px] font-mono-classified uppercase tracking-widest text-[#9ca38f] block mb-1.5">
-            // INTERCEPTED SUBSTITUTION CIPHERTEXT
+            // ONDERSCHEPTE SUBSTITUTIECODE (CRYPTOGRAM)
           </span>
           <div className="font-mono-classified text-xl sm:text-2xl font-extrabold tracking-[0.25em] text-amber-400">
             {encText}
@@ -763,7 +763,7 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
 
         {/* Interactive Substitution Board Helper (Gated) */}
         <DecryptionHelperGate
-          helperTitle="Interactive Letter-Substitution Solver Grid"
+          helperTitle="Interactief Letter-Substitutie Oplosbord"
           mode={helperMode}
           reqAttempts={reqAttempts}
           reqMinutes={reqMinutes}
@@ -783,7 +783,7 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
               className="inline-flex items-center gap-1 rounded-lg border border-[#2c3d2a] bg-[#141e14] px-2.5 py-1 text-[11px] font-mono-classified text-[#9ca38f] hover:text-white cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" />
-              <span>Clear Substitutions</span>
+              <span>Letters Wissen</span>
             </button>
           </div>
 
@@ -868,7 +868,7 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
         {/* Raw Encrypted Caesar Ciphertext Always Shown */}
         <div className="rounded-xl border border-[#253423] bg-[#080b08] p-4 text-center">
           <span className="text-[10px] font-mono-classified uppercase tracking-widest text-[#9ca38f] block mb-1.5">
-            // INTERCEPTED CAESAR CIPHERTEXT
+            // ONDERSCHEPTE CAESAR-CIJFERTekst
           </span>
           <div className="font-mono-classified text-2xl font-extrabold tracking-[0.3em] text-amber-400">
             {ciphertext}
@@ -877,7 +877,7 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
 
         {/* Interactive Rotary Caesar Decoder Wheel (Gated by Time / Failed Attempts / Disabled) */}
         <DecryptionHelperGate
-          helperTitle="Interactive Rotary Caesar Cipher Wheel"
+          helperTitle="Interactief Caesar-Cijfer Draaiwiel"
           mode={helperMode}
           reqAttempts={reqAttempts}
           reqMinutes={reqMinutes}
@@ -889,7 +889,7 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-mono-classified text-amber-400 font-bold">
-              ROTATE ALPHABET RING TO SHIFT CIPHERTEXT:
+              DRAAI DE ALFABETRING OM DE CODE TE VERSCHUIVEN:
             </span>
             <div className="flex items-center gap-2">
               <button
@@ -900,7 +900,7 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
                 ◀ -1
               </button>
               <span className="rounded-lg border border-[#2d3e2b] bg-[#080b08] px-3 py-1 font-mono-classified text-xs font-bold text-emerald-400">
-                SHIFT: -{caesarShift}
+                VERSCHUIVING: -{caesarShift}
               </span>
               <button
                 type="button"
@@ -948,7 +948,7 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
 
           <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/20 p-3 text-center font-mono-classified">
             <span className="text-[10px] uppercase text-emerald-400 block mb-1">
-              LIVE SHIFTED PREVIEW:
+              LIVE ONTSLEUTELD VOORBEELD:
             </span>
             <span className="text-lg font-bold text-emerald-300 tracking-widest">
               {decodedPreview}
@@ -963,7 +963,7 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
     return (
       <div className="rounded-2xl border border-amber-500/40 bg-[#0c130c] p-5 space-y-4">
         <span className="text-xs font-mono-classified uppercase tracking-widest text-amber-400 font-bold block">
-          // INTERCEPTED PIGPEN GEOMETRIC SYMBOLS
+          // ONDERSCHEPTE VRIJMETSELAARSSYMBOLEN (PIGPEN)
         </span>
 
         {/* Encrypted Pigpen Geometric Symbols Always Shown */}
@@ -983,7 +983,7 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
 
         {/* Interactive Clickable Pigpen Symbol-to-Letter Decoder Pad (Gated) */}
         <DecryptionHelperGate
-          helperTitle="Interactive Pigpen Symbol-to-Letter Reference Keypad"
+          helperTitle="Interactief Pigpen Symbool-naar-Letter Toetsenbord"
           mode={helperMode}
           reqAttempts={reqAttempts}
           reqMinutes={reqMinutes}
@@ -994,7 +994,7 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
           onToggleOpen={() => setHelperOpen(!helperOpen)}
         >
           <span className="block text-[11px] font-mono-classified uppercase text-[#9ca38f]">
-            // CLICK MATCHING PIGPEN SYMBOLS BELOW TO DECODE INTO ANSWER BAR:
+            // KLIK OP OVEREENKOMENDE SYMBOLEN HIERONDER OM ZE IN TE VULLEN:
           </span>
           <div className="grid grid-cols-6 sm:grid-cols-9 md:grid-cols-13 gap-1.5">
             {Object.entries(CLIENT_PIGPEN_KEY).map(([letter, shape]) => (
@@ -1027,17 +1027,17 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
       <div className="rounded-2xl border border-amber-500/40 bg-[#0c130c] p-5 space-y-4">
         <span className="text-xs font-mono-classified uppercase tracking-widest text-amber-400 font-bold flex items-center gap-2">
           <Radio className="w-4 h-4 text-amber-400" />
-          <span>// MORSE CODE TELEGRAPH & SIGNAL BEACON</span>
+          <span>// MORSECODE TELEGRAAF & SIGNAALBAKEN</span>
         </span>
 
-        {/* Audio & Flashing Signal Light Console (Always Shown per Admin Channel Selection) */}
+        {/* Audio & Flashing Signal Light Console */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center rounded-xl border border-[#263624] bg-[#080b08] p-5">
           <div className="space-y-3 text-center sm:text-left">
             <div className="text-xs font-mono-classified text-[#9ca38f]">
-              Active Channels:{' '}
+              Actieve Kanalen:{' '}
               {modes.audio && <span className="text-amber-300 font-bold">[AUDIO 660Hz] </span>}
-              {modes.light && <span className="text-orange-400 font-bold">[SIGNAL LAMP] </span>}
-              {modes.visualDots && <span className="text-emerald-300 font-bold">[VISUAL TAPE]</span>}
+              {modes.light && <span className="text-orange-400 font-bold">[LICHTSIGNAAL] </span>}
+              {modes.visualDots && <span className="text-emerald-300 font-bold">[VISUELE TAPE]</span>}
             </div>
 
             {(modes.audio || modes.light) && (
@@ -1052,7 +1052,7 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
               >
                 <Volume2 className="w-4 h-4" />
                 <span>
-                  {morsePlaying ? 'STOP TRANSMISSION' : '▶ TRANSMIT MORSE SIGNAL'}
+                  {morsePlaying ? 'STOP UITZENDING' : '▶ SPEEL MORSESIGNAAL AF'}
                 </span>
               </button>
             )}
@@ -1072,7 +1072,7 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
                 />
               </div>
               <span className="mt-2 text-[10px] font-mono-classified uppercase tracking-widest text-[#8e9682]">
-                OPTICAL SIGNAL LANTERN
+                OPTISCHE SIGNAALLAMP
               </span>
             </div>
           )}
@@ -1081,7 +1081,7 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
         {modes.visualDots && (
           <div className="rounded-xl border border-[#263624] bg-[#080b08] p-4 space-y-2">
             <span className="text-[10px] font-mono-classified uppercase tracking-widest text-amber-400/80 block">
-              // TELEGRAPH PAPER TAPE READOUT
+              // TELEGRAAF PAPIERSTROOK
             </span>
             <div className="flex flex-wrap items-center gap-2.5">
               {morseWords.map((word, wIdx) => (
@@ -1105,7 +1105,7 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
 
         {/* Interactive Morse Reference Chart Helper (Gated) */}
         <DecryptionHelperGate
-          helperTitle="International Morse Code Reference Decoder Chart"
+          helperTitle="Internationale Morsecode Referentietabel"
           mode={helperMode}
           reqAttempts={reqAttempts}
           reqMinutes={reqMinutes}
@@ -1116,7 +1116,7 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
           onToggleOpen={() => setHelperOpen(!helperOpen)}
         >
           <span className="text-[10px] font-mono-classified uppercase text-[#9ca38f] block">
-            // CLICK ANY MORSE LETTER TO APPEND TO YOUR ANSWER:
+            // KLIK OP EEN MORSE-LETTER OM DEZE TOE TE VOEGEN AAN JE ANTWOORD:
           </span>
           <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-9 gap-1.5">
             {CLIENT_MORSE_REF.map((item) => (
@@ -1146,10 +1146,10 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
       <div className="rounded-2xl border border-amber-500/50 bg-[#0c130c] p-6 space-y-5 shadow-inner">
         <div className="flex items-center justify-between">
           <span className="text-xs font-mono-classified uppercase tracking-widest text-amber-400 font-bold">
-            // {wheels.length}-WHEEL MECHANICAL CRYPTEX CYLINDER
+            // MECHANISCHE CRYPTEX CILINDER ({wheels.length} WIELEN)
           </span>
           <span className="text-[11px] font-mono-classified text-emerald-400">
-            ALIGN CENTER ROW TO DECRYPT
+            ZET DE MIDDELSTE RIJ GOED OM TE ONTSLEUTELEN
           </span>
         </div>
 
@@ -1218,7 +1218,7 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
     return (
       <div className="rounded-2xl border border-amber-500/40 bg-[#0c130c] p-5 space-y-4">
         <span className="text-xs font-mono-classified uppercase tracking-widest text-amber-400 font-bold block">
-          // INTERCEPTED 8-BIT BINARY STREAM
+          // ONDERSCHEPTE 8-BIT BINAIRE REEKS
         </span>
 
         {/* Binary Bytes Always Shown */}
@@ -1241,7 +1241,7 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
 
         {/* Interactive 8-Bit Toggle ASCII Calculator Helper (Gated) */}
         <DecryptionHelperGate
-          helperTitle="8-Bit Binary-to-ASCII Switch Calculator"
+          helperTitle="8-Bit Binair-naar-ASCII Rekenhulp"
           mode={helperMode}
           reqAttempts={reqAttempts}
           reqMinutes={reqMinutes}
@@ -1253,10 +1253,10 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
         >
           <div className="flex items-center justify-between text-xs font-mono-classified">
             <span className="text-[#9ca38f]">
-              CLICK A BYTE ABOVE OR TOGGLE BITS BELOW TO DECODE ASCII:
+              KLIK OP EEN BYTE BOVENAAN OF ZET BITS AAN/UIT OM TE DECODEREN:
             </span>
             <span className="text-amber-300 font-bold">
-              DECIMAL: {decimalValue} → CHAR: "{asciiChar}"
+              DECIMAAL: {decimalValue} → TEKEN: "{asciiChar}"
             </span>
           </div>
 
@@ -1292,7 +1292,7 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
               onClick={() => onUpdateAnswer(currentAnswer + asciiChar)}
               className="rounded-lg bg-amber-500/20 border border-amber-500/40 px-3.5 py-1.5 font-mono-classified text-xs font-bold text-amber-300 hover:bg-amber-500 hover:text-black transition cursor-pointer disabled:opacity-40"
             >
-              + Append "{asciiChar}" to Answer
+              + Voeg "{asciiChar}" toe aan Antwoord
             </button>
           </div>
         </DecryptionHelperGate>
@@ -1305,8 +1305,8 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
     Array.isArray(widgetPayload.notes)
   ) {
     const isNumberMode = wType === 'Number to Music Note Cipher';
-    const unitWord = isNumberMode ? 'Number' : 'Letter';
-    const unitWordUpper = isNumberMode ? 'NUMBERS' : 'LETTERS';
+    const unitWord = isNumberMode ? 'Cijfer' : 'Letter';
+    const unitWordUpper = isNumberMode ? 'CIJFERS' : 'LETTERS';
     const notes: Array<any> = widgetPayload.notes;
     const availableLetters: Array<{ letter: string; freqHz: number; noteLabel: string }> =
       Array.isArray(widgetPayload.availableLetters) && widgetPayload.availableLetters.length > 0
@@ -1346,7 +1346,7 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-mono-classified uppercase tracking-widest text-amber-400 font-bold flex items-center gap-2">
             <Music className="w-4 h-4 text-amber-400" />
-            <span>// MUSICAL STAFF CIPHER & ACOUSTIC LETTER SYNTHESIZER</span>
+            <span>// MUZIEKNOTEN-CODE & AKOESTISCHE SYNTHESIZER</span>
           </span>
           <button
             type="button"
@@ -1354,15 +1354,15 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
             className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 font-mono-classified text-xs font-bold uppercase text-black hover:bg-amber-400 cursor-pointer shadow"
           >
             <Volume2 className="w-3.5 h-3.5" />
-            <span>▶ Play Cipher Melody</span>
+            <span>▶ Speel Melodie Af</span>
           </button>
         </div>
 
-        {/* SVG Sheet Music Staff (Click any note on the staff to hear it!) */}
+        {/* SVG Sheet Music Staff */}
         <div className="overflow-x-auto rounded-xl border border-[#263624] bg-[#080b08] p-4 space-y-2">
           <div className="flex items-center justify-between text-[10px] font-mono-classified text-[#9ca38f]">
-            <span>// CLICK ANY NOTE ON THE SHEET MUSIC TO HEAR ITS PITCH</span>
-            <span>{notes.filter((n) => !n.isSpace).length} NOTES IN SEQUENCE</span>
+            <span>// KLIK OP EEN NOOT OP DE NOTENBALK OM DE TOONHOOGTE TE HOREN</span>
+            <span>{notes.filter((n) => !n.isSpace).length} NOTEN IN REEKS</span>
           </div>
           <svg width={svgWidth} height={155} viewBox={`0 0 ${svgWidth} 155`}>
             {[45, 58, 71, 84, 97].map((y, idx) => (
@@ -1461,16 +1461,16 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <span className="text-xs font-mono-classified uppercase text-amber-400 font-bold block">
-                // ACOUSTIC {unitWord.toUpperCase()} SYNTHESIZER PAD ({availableLetters.length}{' '}
-                AVAILABLE {unitWordUpper}
+                // AKOESTISCH {unitWord.toUpperCase()}-TOETSENBORD ({availableLetters.length}{' '}
+                BESCHIKBARE {unitWordUpper}
                 {isNumberMode
-                  ? `: 0 TO ${availableLetters[availableLetters.length - 1]?.letter}`
+                  ? `: 0 T/M ${availableLetters[availableLetters.length - 1]?.letter}`
                   : ''}
                 )
               </span>
               <span className="text-[11px] font-mono-classified text-[#9ca38f]">
-                Click any {unitWord.toLowerCase()} below to hear the musical note it represents and
-                match the melody by ear!
+                Klik op een {unitWord.toLowerCase()} hieronder om de bijbehorende muzieknoot te
+                horen en herken de melodie op gehoor!
               </span>
             </div>
 
@@ -1485,7 +1485,7 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
                       : 'text-[#9ca38f] hover:text-white'
                   }`}
                 >
-                  🔊 Listen & Compare
+                  🔊 Luister & Vergelijk
                 </button>
                 <button
                   type="button"
@@ -1496,7 +1496,7 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
                       : 'text-[#9ca38f] hover:text-white'
                   }`}
                 >
-                  ✍️ Listen & Type
+                  ✍️ Luister & Typ
                 </button>
               </div>
             </div>
@@ -1547,8 +1547,8 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
           {musicClickMode === 'listen_only' && (
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#1e2a1d] text-xs font-mono-classified">
               <span className="text-[#9ca38f]">
-                Last Auditioned {unitWord}:{' '}
-                <strong className="text-amber-300">{lastAuditionedLetter || 'None'}</strong>
+                Laatst beluisterde {unitWord.toLowerCase()}:{' '}
+                <strong className="text-amber-300">{lastAuditionedLetter || 'Geen'}</strong>
               </span>
               <div className="flex items-center gap-2">
                 {lastAuditionedLetter && (
@@ -1557,7 +1557,7 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
                     onClick={() => onUpdateAnswer(currentAnswer + lastAuditionedLetter)}
                     className="rounded-lg bg-emerald-500/20 border border-emerald-500/40 px-3 py-1 font-bold text-emerald-300 hover:bg-emerald-500/30 cursor-pointer"
                   >
-                    + Add "{lastAuditionedLetter}" to Answer
+                    + Voeg "{lastAuditionedLetter}" toe aan Antwoord
                   </button>
                 )}
                 {currentAnswer.length > 0 && (
@@ -1566,7 +1566,7 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
                     onClick={() => onUpdateAnswer(currentAnswer.slice(0, -1))}
                     className="rounded-lg border border-[#2c3d29] bg-[#141d14] px-2.5 py-1 text-[#b9c0ae] hover:text-white cursor-pointer"
                   >
-                    ⌫ Backspace
+                    ⌫ Wissen
                   </button>
                 )}
               </div>
@@ -1574,10 +1574,10 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
           )}
         </div>
 
-        {/* Optional Gated Note-Name Reveal Helper (Only shown if Admin configured Sheet Notes or Button Notes as 'helper') */}
+        {/* Optional Gated Note-Name Reveal Helper */}
         {usesHelperForNoteNames && (
           <DecryptionHelperGate
-            helperTitle="Musical Note Pitch Labels (C4–C6)"
+            helperTitle="Muzieknoot-Namen (C4–C6)"
             mode={helperMode}
             reqAttempts={reqAttempts}
             reqMinutes={reqMinutes}
@@ -1588,7 +1588,7 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
             onToggleOpen={() => setHelperOpen(!helperOpen)}
           >
             <div className="text-xs font-mono-classified text-emerald-300 text-center">
-              ✓ Musical Note Pitch Labels are now active above!
+              ✓ De muzieknoot-namen zijn nu hierboven zichtbaar!
             </div>
           </DecryptionHelperGate>
         )}
@@ -1605,7 +1605,7 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
     return (
       <div className="rounded-2xl border border-amber-500/40 bg-[#0c130c] p-5 space-y-4">
         <span className="text-xs font-mono-classified uppercase tracking-widest text-amber-400 font-bold block text-center">
-          // TACTICAL COMBINATION KEYPAD
+          // TACTISCH CIJFERSLOT
         </span>
 
         <div className="mx-auto max-w-xs space-y-3">
@@ -1685,20 +1685,20 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
       <div className="rounded-2xl border border-amber-500/40 bg-[#0c130c] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-mono-classified uppercase tracking-widest text-amber-400 font-bold">
-            // 4x4 TACTICAL ZIPFELKRÖTENFROSCH SUDOKU
+            // 4x4 TACTISCHE SUDOKU
           </span>
           <button
             type="button"
             onClick={() => setSudokuSymbolMode(!sudokuSymbolMode)}
             className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-[11px] font-mono-classified text-amber-300 cursor-pointer"
           >
-            {sudokuSymbolMode ? 'Switch to Numbers Only' : 'Switch to Frog Relics'}
+            {sudokuSymbolMode ? 'Toon Alleen Cijfers' : 'Toon Symbolen'}
           </button>
         </div>
 
         <p className="text-xs text-[#9ca38f] font-mono-classified">
-          Click any editable cell to cycle through the 4 Syndicate Relics (1:🕶️ Shades, 2:🚬 Cigar,
-          3:🍺 Bierpul, 4:⚽ Gold Football). Every row, column, and 2x2 box must contain all 4!
+          Klik op een leeg vakje om te wisselen tussen de 4 symbolen (1:🕶️ Zonnebril, 2:🚬 Sigaar,
+          3:🍺 Bierpul, 4:⚽ Voetbal). Elke rij, kolom en 2x2-vak moet alle 4 bevatten!
         </p>
 
         <div className="mx-auto max-w-xs grid grid-cols-4 gap-2 p-3 rounded-2xl border border-[#283826] bg-[#070a07]">
@@ -1727,8 +1727,7 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
 
         {isSudokuSolved && (
           <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/30 p-3 text-center font-mono-classified text-xs text-emerald-300 font-bold">
-            ✓ SUDOKU MATRIX SOLVED! Decryption key [{widgetPayload.unlockedCode}] loaded into answer
-            terminal!
+            ✓ SUDOKU OPGELOST! Code [{widgetPayload.unlockedCode}] is ingevuld in het antwoordveld!
           </div>
         )}
       </div>
@@ -1764,10 +1763,10 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
         <div className="flex items-center justify-between">
           <span className="text-xs font-mono-classified uppercase tracking-widest text-purple-300 font-bold flex items-center gap-2">
             <Eye className="w-4 h-4 text-purple-400" />
-            <span>// UV BLACKLIGHT INVISIBLE INK SCANNER</span>
+            <span>// UV-LICHT ONZICHTBARE INKT SCANNER</span>
           </span>
           <span className="text-xs font-mono-classified text-purple-300">
-            UV FRAGMENTS ILLUMINATED: {uvFoundIds.length} / {hotspots.length}
+            UV-FRAGMENTEN GEVONDEN: {uvFoundIds.length} / {hotspots.length}
           </span>
         </div>
 
@@ -1853,27 +1852,27 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-mono-classified uppercase tracking-widest text-amber-400 font-bold flex items-center gap-1.5">
             <Crosshair className="w-4 h-4 text-amber-400" />
-            <span>// DUAL-FEED SURVEILLANCE ANOMALY SCANNER (SPOT THE DIFFERENCE)</span>
+            <span>// ZOEK DE VERSCHILLEN SCANNER</span>
           </span>
           <span className="rounded-lg bg-amber-500/20 border border-amber-500/40 px-2.5 py-0.5 text-xs font-mono-classified font-bold text-amber-300">
-            ANOMALIES SPOTTED: {foundAnomalies.length} / {hotspots.length}
+            VERSCHILLEN GEVONDEN: {foundAnomalies.length} / {hotspots.length}
           </span>
         </div>
 
         <p className="text-xs font-mono-classified text-[#9ca38f]">
-          Compare the Original Reference Feed (Left) with the Altered Intercept Feed (Right). Click
-          on the {hotspots.length} anomalies on the RIGHT image to extract the secret code!
+          Vergelijk het origineel (Links) met de aangepaste afbeelding (Rechts). Klik op de{' '}
+          {hotspots.length} verschillen in de RECHTER afbeelding om de geheime code te ontdekken!
         </p>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="rounded-xl border border-[#263624] bg-black/60 p-2">
             <span className="block text-[10px] font-mono-classified uppercase text-[#9ca38f] mb-1.5">
-              FEED A // ORIGINAL BASELINE
+              BEELD A // ORIGINEEL
             </span>
             <div className="relative overflow-hidden rounded-lg">
               <img
                 src="/assets/frog-hero.jpg"
-                alt="Baseline Feed"
+                alt="Origineel"
                 className="w-full h-56 object-cover select-none"
               />
             </div>
@@ -1881,7 +1880,7 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
 
           <div className="rounded-xl border border-amber-500/40 bg-black/60 p-2">
             <span className="block text-[10px] font-mono-classified uppercase text-amber-400 mb-1.5">
-              FEED B // ALTERED INTERCEPT (CLICK ANOMALIES HERE)
+              BEELD B // AANGEPAST (KLIK HIER OP DE VERSCHILLEN)
             </span>
             <div
               onClick={handleSpotClick}
@@ -1931,13 +1930,13 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
     return (
       <div className="rounded-2xl border border-amber-500/40 bg-[#0c130c] p-5 space-y-4">
         <span className="text-xs font-mono-classified uppercase tracking-widest text-amber-400 font-bold block">
-          // INTERCEPTED POLYBIUS COORDINATE PAIRS (ROW, COLUMN)
+          // ONDERSCHEPTE POLYBIUS-COÖRDINATEN (RIJ, KOLOM)
         </span>
 
         {/* Raw Coordinates Always Shown */}
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#253423] bg-[#080b08] p-4">
           <span className="text-xs font-mono-classified text-[#9ca38f] mr-2">
-            COORDINATE PAIRS:
+            COÖRDINATEN:
           </span>
           {widgetPayload.coordinates.map((coord: string, idx: number) => (
             <span
@@ -1951,7 +1950,7 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
 
         {/* Interactive 5x5 Polybius Grid Helper (Gated) */}
         <DecryptionHelperGate
-          helperTitle="5x5 Polybius Square Coordinate Matrix"
+          helperTitle="5x5 Polybius-Vierkant Referentietabel"
           mode={helperMode}
           reqAttempts={reqAttempts}
           reqMinutes={reqMinutes}
@@ -1963,10 +1962,10 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
         >
           <div className="mx-auto max-w-sm overflow-hidden rounded-xl border border-[#283826] bg-[#090d09] p-3">
             <div className="grid grid-cols-6 gap-1.5 font-mono-classified text-xs text-center">
-              <div className="py-1.5 text-[#6f7866]">R\C</div>
+              <div className="py-1.5 text-[#6f7866]">R\K</div>
               {[1, 2, 3, 4, 5].map((col) => (
                 <div key={col} className="py-1.5 font-bold text-amber-400">
-                  C{col}
+                  K{col}
                 </div>
               ))}
 
@@ -2015,7 +2014,7 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
         <div className="flex items-center justify-between">
           <span className="text-xs font-mono-classified uppercase tracking-widest text-amber-400 font-bold flex items-center gap-2">
             <Sliders className="w-4 h-4 text-amber-400" />
-            <span>// TACTICAL OSCILLOSCOPE WAVE TUNER</span>
+            <span>// TACTISCHE FREQUENTIESTEMMER (OSCILLOSCOOP)</span>
           </span>
           <span
             className={`rounded-lg px-2.5 py-0.5 text-xs font-mono-classified font-bold ${
@@ -2024,7 +2023,7 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
                 : 'bg-amber-500/15 text-amber-300'
             }`}
           >
-            {isLocked ? '✓ SIGNAL LOCKED' : 'ALIGN EMERALD WAVE TO AMBER CARRIER'}
+            {isLocked ? '✓ SIGNAAL AFGESTEMD' : 'STEM GROENE GOLF AF OP GOUDEN SIGNAAL'}
           </span>
         </div>
 
@@ -2037,7 +2036,7 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono-classified text-xs">
           <div>
-            <label className="block text-[#9ca38f] mb-1">FREQUENCY: {userFreq} Hz</label>
+            <label className="block text-[#9ca38f] mb-1">FREQUENTIE: {userFreq} Hz</label>
             <input
               type="range"
               min={1}
@@ -2061,7 +2060,7 @@ export const InteractivePuzzleWidgets: React.FC<InteractiveWidgetProps> = ({
             />
           </div>
           <div>
-            <label className="block text-[#9ca38f] mb-1">PHASE SHIFT: {userPhase}°</label>
+            <label className="block text-[#9ca38f] mb-1">FASEVERSCHUIVING: {userPhase}°</label>
             <input
               type="range"
               min={0}

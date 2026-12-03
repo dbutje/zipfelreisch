@@ -129,8 +129,8 @@ function formatPuzzleForUser(
         visibleHints = allHints;
       } else {
         const remaining = threshold - failedAttempts;
-        hintsLockedReason = `Hints classified. Unlocks after ${remaining} more incorrect ${
-          remaining === 1 ? 'attempt' : 'attempts'
+        hintsLockedReason = `Hints vergrendeld. Wordt zichtbaar na nog ${remaining} foute ${
+          remaining === 1 ? 'poging' : 'pogingen'
         }.`;
       }
     }
@@ -162,7 +162,7 @@ function formatPuzzleForUser(
     widgetPayload,
     // Strip puzzle instructions and media if prerequisite section is still locked
     instructions: isPrerequisiteLocked
-      ? `🔒 LOCKED PROTOCOL: This challenge will unlock only after [${requiresSectionTitle}] has been unlocked.`
+      ? `🔒 VERGRENDELDE PUZZEL: Deze uitdaging opent pas nadat [${requiresSectionTitle}] is ontgrendeld.`
       : puzzle.instructions,
     imageUrl: isPrerequisiteLocked ? '' : puzzle.image_url,
     audioUrl: isPrerequisiteLocked ? '' : puzzle.audio_url,
@@ -303,7 +303,7 @@ router.post('/:id/solve', requireAuth, (req: AuthenticatedRequest, res: Response
   const { answer } = req.body || {};
 
   if (!answer || String(answer).trim().length === 0) {
-    res.status(400).json({ error: 'Please enter an answer or decryption key.' });
+    res.status(400).json({ error: 'Vul een antwoord of ontsleutelingscode in.' });
     return;
   }
 
@@ -312,7 +312,7 @@ router.post('/:id/solve', requireAuth, (req: AuthenticatedRequest, res: Response
     .get(puzzleId) as unknown as RawPuzzleRow | undefined;
 
   if (!puzzle) {
-    res.status(404).json({ error: 'Protocol not found or currently inactive.' });
+    res.status(404).json({ error: 'Puzzel niet gevonden of momenteel inactief.' });
     return;
   }
 
@@ -320,7 +320,7 @@ router.post('/:id/solve', requireAuth, (req: AuthenticatedRequest, res: Response
   const assignedIds = safeParseJsonArray<number>(puzzle.assigned_user_ids_json).map(Number);
   if (assignedIds.length > 0 && !assignedIds.includes(userId)) {
     res.status(403).json({
-      error: 'ACCESS DENIED: This personalized protocol is assigned exclusively to another operative.',
+      error: 'TOEGANG GEWEIGERD: Deze persoonlijke puzzel is exclusief toegewezen aan een andere deelnemer.',
     });
     return;
   }
@@ -355,10 +355,16 @@ router.post('/:id/solve', requireAuth, (req: AuthenticatedRequest, res: Response
     }
   }
 
+  const normalizeForPuzzle = (val: string): string => {
+    const base = normalizeAnswer(val);
+    // For Anagram puzzles, ignore all spaces as well as capitalization on both player answer and solution
+    return puzzle.puzzle_type === 'Anagram' ? base.replace(/\s+/g, '') : base;
+  };
+
   const acceptedAnswers = safeParseJsonArray<string>(puzzle.accepted_answers_json).map((a) =>
-    normalizeAnswer(a)
+    normalizeForPuzzle(a)
   );
-  const candidate = normalizeAnswer(String(answer));
+  const candidate = normalizeForPuzzle(String(answer));
   const isCorrect = acceptedAnswers.includes(candidate);
 
   const existingProgress = db
@@ -389,7 +395,7 @@ router.post('/:id/solve', requireAuth, (req: AuthenticatedRequest, res: Response
 
     res.json({
       correct: false,
-      message: 'DECRYPTION FAILED: Key mismatch. Check your cipher and try again.',
+      message: 'ONTSLEUTELING MISLUKT: Antwoord klopt niet. Controleer je oplossing en probeer opnieuw.',
       puzzle: formatPuzzleForUser(puzzle, updatedProgress, sectionMap, userUnlockedSectionIds),
     });
     return;
@@ -425,8 +431,8 @@ router.post('/:id/solve', requireAuth, (req: AuthenticatedRequest, res: Response
       puzzleId,
       puzzle.title,
       isPuzzleFirstBlood
-        ? `FIRST BLOOD! Operative ${username} was the very first to crack ${puzzle.title}!`
-        : `Operative ${username} decrypted ${puzzle.title}.`,
+        ? `EERSTE OPLOSSER! ${username} heeft als allereerste ${puzzle.title} gekraakt!`
+        : `${username} heeft ${puzzle.title} opgelost.`,
       isPuzzleFirstBlood ? 1 : 0
     );
   }
@@ -436,12 +442,13 @@ router.post('/:id/solve', requireAuth, (req: AuthenticatedRequest, res: Response
     title: string;
     unlockScope: string;
     isFirstBlood: boolean;
+    missionStatusLabel?: string | null;
   } | null = null;
 
   if (puzzle.unlocks_section_id) {
     const targetSection = db
       .prepare(
-        'SELECT id, title, unlock_scope, is_globally_unlocked, first_unlocked_by_name FROM sections WHERE id = ?'
+        'SELECT id, title, unlock_scope, is_globally_unlocked, first_unlocked_by_name, mission_status_on_unlock FROM sections WHERE id = ?'
       )
       .get(puzzle.unlocks_section_id) as
       | {
@@ -450,6 +457,7 @@ router.post('/:id/solve', requireAuth, (req: AuthenticatedRequest, res: Response
           unlock_scope: string;
           is_globally_unlocked: number;
           first_unlocked_by_name: string | null;
+          mission_status_on_unlock: string | null;
         }
       | undefined;
 
@@ -458,6 +466,13 @@ router.post('/:id/solve', requireAuth, (req: AuthenticatedRequest, res: Response
         "INSERT OR IGNORE INTO user_section_unlocks (user_id, section_id, unlock_method, unlocked_at) VALUES (?, ?, ?, datetime('now'))"
       ).run(userId, targetSection.id, `Solved ${puzzle.title}`);
       userUnlockedSectionIds.add(targetSection.id);
+
+      const newStatusLabel = (targetSection.mission_status_on_unlock || '').trim();
+      if (newStatusLabel) {
+        db.prepare(
+          "INSERT OR REPLACE INTO site_settings (key, value) VALUES ('mission_status_label', ?)"
+        ).run(newStatusLabel);
+      }
 
       let isSectionFirstBlood = false;
       if (!targetSection.first_unlocked_by_name) {
@@ -479,7 +494,9 @@ router.post('/:id/solve', requireAuth, (req: AuthenticatedRequest, res: Response
           'GLOBAL_SECTION_UNLOCKED',
           targetSection.id,
           targetSection.title,
-          `GLOBAL BREAKTHROUGH! Operative ${username} unlocked [${targetSection.title}] for the entire Zipfelkrötenfrosch Syndicate!`,
+          `GROEPSDOORBRAAK! ${username} heeft [${targetSection.title}] ontgrendeld voor de hele groep!${
+            newStatusLabel ? ` Missiestatus bijgewerkt naar [${newStatusLabel}].` : ''
+          }`,
           1
         );
       } else if (!wasAlreadySolvedByUser) {
@@ -491,7 +508,9 @@ router.post('/:id/solve', requireAuth, (req: AuthenticatedRequest, res: Response
           'SECTION_UNLOCKED',
           targetSection.id,
           targetSection.title,
-          `Operative ${username} unlocked dossier [${targetSection.title}] via ${puzzle.title}.`,
+          `${username} heeft dossier [${targetSection.title}] ontgrendeld via ${puzzle.title}.${
+            newStatusLabel ? ` Missiestatus bijgewerkt naar [${newStatusLabel}].` : ''
+          }`,
           isSectionFirstBlood ? 1 : 0
         );
       }
@@ -501,6 +520,7 @@ router.post('/:id/solve', requireAuth, (req: AuthenticatedRequest, res: Response
         title: targetSection.title,
         unlockScope: targetSection.unlock_scope,
         isFirstBlood: isSectionFirstBlood,
+        missionStatusLabel: newStatusLabel || null,
       };
     }
   }

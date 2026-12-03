@@ -21,7 +21,7 @@ import { apiFetch } from '../api';
 import { FrogMascotBadge } from './FrogMascotBadge';
 
 export const Navbar: React.FC = () => {
-  const { user, settings, stats, logout, togglePreviewMode } = useAuth();
+  const { user, settings, agencyName, t, formatText, stats, logout, togglePreviewMode } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -41,28 +41,35 @@ export const Navbar: React.FC = () => {
   const isAdmin = user.role === 'admin';
   const isPreview = isAdmin && user.previewMode;
 
+  const roleLabel =
+    user.role === 'admin'
+      ? t('role.admin')
+      : user.role === 'guest'
+      ? t('role.guest')
+      : t('role.operative');
+
   const navItems = [
     {
       to: '/',
-      label: 'Briefing',
+      label: t('nav.briefing'),
       icon: Shield,
       badge: null,
     },
     {
       to: '/puzzles',
-      label: 'Puzzles',
+      label: t('nav.puzzles'),
       icon: Terminal,
       badge: `${stats.solvedPuzzlesCount}/${stats.totalPuzzles}`,
     },
     {
       to: '/sections',
-      label: 'Dossiers',
+      label: t('nav.dossiers'),
       icon: FolderLock,
       badge: `${stats.unlockedSectionsCount}/${stats.totalSections}`,
     },
     {
       to: '/archive',
-      label: 'Hall of Fame',
+      label: t('nav.archive'),
       icon: Trophy,
       badge: null,
     },
@@ -71,9 +78,9 @@ export const Navbar: React.FC = () => {
   if (isAdmin && !isPreview) {
     navItems.push({
       to: '/admin',
-      label: 'Director CMS',
+      label: t('nav.admin'),
       icon: Settings,
-      badge: 'ADMIN',
+      badge: t('nav.adminBadge'),
     });
   }
 
@@ -105,7 +112,7 @@ export const Navbar: React.FC = () => {
         setPassStatus(null);
       }, 1500);
     } catch (err: any) {
-      setPassStatus({ type: 'error', msg: err.message || 'Failed to update password.' });
+      setPassStatus({ type: 'error', msg: err.message || 'Wachtwoord wijzigen mislukt.' });
     } finally {
       setPassLoading(false);
     }
@@ -118,9 +125,7 @@ export const Navbar: React.FC = () => {
         <div className="bg-amber-500 text-black px-4 py-2 text-xs font-mono-classified font-bold flex flex-wrap items-center justify-between gap-2 shadow-md z-50 relative">
           <div className="flex items-center gap-2">
             <Eye className="w-4 h-4 shrink-0" />
-            <span>
-              VISITOR PREVIEW MODE ACTIVE — Experiencing the terminal as a regular friend operative.
-            </span>
+            <span>{t('nav.previewBanner')}</span>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -128,13 +133,13 @@ export const Navbar: React.FC = () => {
               className="inline-flex items-center gap-1 rounded bg-black/15 hover:bg-black/25 px-2.5 py-1 transition cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset Preview Progress</span>
+              <span>{t('nav.previewReset')}</span>
             </button>
             <button
               onClick={handleExitPreview}
               className="inline-flex items-center gap-1 rounded bg-black text-amber-400 hover:bg-neutral-900 px-3 py-1 transition cursor-pointer"
             >
-              <span>Exit Preview & Return to CMS</span>
+              <span>{t('nav.previewExit')}</span>
             </button>
           </div>
         </div>
@@ -153,10 +158,10 @@ export const Navbar: React.FC = () => {
             <FrogMascotBadge size="sm" />
             <div className="flex flex-col">
               <span className="font-mono-classified text-[10px] uppercase tracking-[0.22em] text-amber-400/90">
-                {settings.site_codename}
+                {agencyName}
               </span>
               <span className="font-display text-base sm:text-lg font-bold tracking-wider text-[#ecead8] group-hover:text-amber-400 transition">
-                {settings.site_title}
+                {formatText(settings.site_title)}
               </span>
             </div>
           </Link>
@@ -185,7 +190,7 @@ export const Navbar: React.FC = () => {
                   {item.badge && (
                     <span
                       className={`ml-0.5 rounded px-1.5 py-0.5 text-[10px] font-bold ${
-                        item.badge === 'ADMIN'
+                        item.badge === t('nav.adminBadge')
                           ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30'
                           : active
                           ? 'bg-amber-400 text-black'
@@ -205,11 +210,11 @@ export const Navbar: React.FC = () => {
             {isAdmin && !isPreview && (
               <button
                 onClick={() => togglePreviewMode(true, false)}
-                title="Preview website as a normal participant"
+                title={t('nav.previewMode')}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-xs font-mono-classified text-amber-300 hover:bg-amber-500/20 transition cursor-pointer"
               >
                 <Eye className="w-3.5 h-3.5" />
-                <span>Preview Mode</span>
+                <span>{t('nav.previewMode')}</span>
               </button>
             )}
 
@@ -221,7 +226,7 @@ export const Navbar: React.FC = () => {
                     {user.username}
                   </span>
                   <span className="rounded bg-[#1e2a1d] px-1.5 py-0.5 text-[9px] font-mono-classified uppercase text-amber-300">
-                    {user.role}
+                    {roleLabel}
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -242,7 +247,7 @@ export const Navbar: React.FC = () => {
                   setPassStatus(null);
                   setShowPassModal(true);
                 }}
-                title="Change My Password"
+                title={t('nav.changePasswordTitle')}
                 className="rounded-lg p-1.5 text-[#9ca38f] hover:bg-amber-500/15 hover:text-amber-300 transition cursor-pointer"
               >
                 <KeyRound className="w-4 h-4" />
@@ -250,7 +255,7 @@ export const Navbar: React.FC = () => {
 
               <button
                 onClick={logout}
-                title="Disconnect from Terminal"
+                title={t('nav.logoutTitle')}
                 className="rounded-lg p-1.5 text-[#9ca38f] hover:bg-red-950/50 hover:text-red-400 transition cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
@@ -299,7 +304,7 @@ export const Navbar: React.FC = () => {
 
             <div className="pt-3 mt-2 border-t border-[#233022] flex flex-wrap items-center justify-between gap-2">
               <div className="text-xs font-mono-classified">
-                <span className="text-[#9ca38f]">{user.role.toUpperCase()}: </span>
+                <span className="text-[#9ca38f]">{roleLabel.toUpperCase()}: </span>
                 <span className="text-amber-400 font-bold">{user.username}</span>
                 <span className="ml-2 text-[11px] text-emerald-400">
                   ({stats.overallProgressPercent}%)
@@ -314,14 +319,14 @@ export const Navbar: React.FC = () => {
                   className="inline-flex items-center gap-1 rounded-lg bg-amber-500/15 border border-amber-500/30 px-2.5 py-1.5 text-xs font-mono-classified text-amber-300"
                 >
                   <KeyRound className="w-3.5 h-3.5" />
-                  <span>Password</span>
+                  <span>{t('nav.mobilePassword')}</span>
                 </button>
                 <button
                   onClick={logout}
                   className="inline-flex items-center gap-1 rounded-lg bg-red-950/40 border border-red-500/30 px-2.5 py-1.5 text-xs font-mono-classified text-red-300"
                 >
                   <LogOut className="w-3.5 h-3.5" />
-                  <span>Logout</span>
+                  <span>{t('nav.mobileLogout')}</span>
                 </button>
               </div>
             </div>
@@ -338,10 +343,10 @@ export const Navbar: React.FC = () => {
                 <KeyRound className="w-5 h-5 text-amber-400" />
                 <div>
                   <span className="text-[10px] font-mono-classified uppercase text-amber-400">
-                    // ACCOUNT SECURITY
+                    {t('passModal.tag')}
                   </span>
                   <h3 className="font-display text-lg font-bold text-white">
-                    Change Personal Password
+                    {t('passModal.title')}
                   </h3>
                 </div>
               </div>
@@ -356,7 +361,7 @@ export const Navbar: React.FC = () => {
             <form onSubmit={handleChangeOwnPassword} className="mt-4 space-y-4">
               <div>
                 <label className="block text-xs font-mono-classified uppercase text-[#b9c0ae] mb-1.5">
-                  Current Password
+                  {t('passModal.currentLabel')}
                 </label>
                 <input
                   type="password"
@@ -369,7 +374,7 @@ export const Navbar: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-mono-classified uppercase text-amber-400 mb-1.5">
-                  New Password (min 4 chars)
+                  {t('passModal.newLabel')}
                 </label>
                 <input
                   type="password"
@@ -404,14 +409,14 @@ export const Navbar: React.FC = () => {
                   onClick={() => setShowPassModal(false)}
                   className="rounded-xl border border-[#2c3b2a] px-4 py-2 font-mono-classified text-xs uppercase text-[#9ca38f] hover:text-white cursor-pointer"
                 >
-                  Cancel
+                  {t('passModal.cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={passLoading}
                   className="rounded-xl bg-amber-500 px-5 py-2 font-mono-classified text-xs font-bold uppercase text-black hover:bg-amber-400 cursor-pointer"
                 >
-                  {passLoading ? 'Saving...' : 'Update Password'}
+                  {passLoading ? t('passModal.saving') : t('passModal.submit')}
                 </button>
               </div>
             </form>

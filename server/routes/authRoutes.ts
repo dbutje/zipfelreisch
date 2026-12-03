@@ -18,7 +18,7 @@ const router = Router();
 router.post('/login', (req: AuthenticatedRequest, res: Response) => {
   const { username, password } = req.body || {};
   if (!username || !password) {
-    res.status(400).json({ error: 'Please enter both your Operative Name and Password.' });
+    res.status(400).json({ error: 'Vul zowel je gebruikersnaam als wachtwoord in.' });
     return;
   }
 
@@ -39,7 +39,7 @@ router.post('/login', (req: AuthenticatedRequest, res: Response) => {
     | undefined;
 
   if (!userRow || !verifyPassword(String(password), userRow.password_hash)) {
-    res.status(401).json({ error: 'Invalid Operative Name or Password. Access denied.' });
+    res.status(401).json({ error: 'Ongeldige gebruikersnaam of wachtwoord. Toegang geweigerd.' });
     return;
   }
 
@@ -75,7 +75,7 @@ router.post('/login', (req: AuthenticatedRequest, res: Response) => {
  */
 router.post('/register', (_req: AuthenticatedRequest, res: Response) => {
   res.status(403).json({
-    error: 'Public account creation is disabled. Accounts are created exclusively by the Admin user.',
+    error: 'Zelf registreren is uitgeschakeld. Accounts worden uitsluitend aangemaakt door de beheerder.',
   });
 });
 
@@ -86,12 +86,12 @@ router.post('/register', (_req: AuthenticatedRequest, res: Response) => {
 router.post('/change-password', requireAuth, (req: AuthenticatedRequest, res: Response) => {
   const { currentPassword, newPassword } = req.body || {};
   if (!currentPassword || !newPassword) {
-    res.status(400).json({ error: 'Both current password and new password are required.' });
+    res.status(400).json({ error: 'Vul zowel je huidige wachtwoord als een nieuw wachtwoord in.' });
     return;
   }
 
   if (String(newPassword).trim().length < 4) {
-    res.status(400).json({ error: 'New password must be at least 4 characters long.' });
+    res.status(400).json({ error: 'Het nieuwe wachtwoord moet minimaal 4 tekens bevatten.' });
     return;
   }
 
@@ -100,7 +100,7 @@ router.post('/change-password', requireAuth, (req: AuthenticatedRequest, res: Re
     .get(req.user!.id) as { id: number; password_hash: string } | undefined;
 
   if (!userRow || !verifyPassword(String(currentPassword), userRow.password_hash)) {
-    res.status(401).json({ error: 'Current password is incorrect.' });
+    res.status(401).json({ error: 'Het huidige wachtwoord klopt niet.' });
     return;
   }
 
@@ -109,7 +109,7 @@ router.post('/change-password', requireAuth, (req: AuthenticatedRequest, res: Re
     userRow.id
   );
 
-  res.json({ message: 'Your password has been changed successfully.' });
+  res.json({ message: 'Je wachtwoord is succesvol gewijzigd.' });
 });
 
 /**
@@ -177,8 +177,8 @@ router.post('/preview-mode', requireAuth, requireAdmin, (req: AuthenticatedReque
   res.json({
     previewMode: Boolean(updated.preview_mode),
     message: resetProgress
-      ? 'Preview progress and test unlocks have been reset.'
-      : `Visitor Preview Mode ${updated.preview_mode ? 'activated' : 'deactivated'}.`,
+      ? 'Voorbeeldvoortgang en test-ontgrendelingen zijn gereset.'
+      : `Bezoekersvoorbeeld ${updated.preview_mode ? 'geactiveerd' : 'gedeactiveerd'}.`,
   });
 });
 

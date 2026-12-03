@@ -17,7 +17,9 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { apiFetch } from '../api';
+import { useAuth } from '../context/AuthContext';
 import type { Puzzle } from '../types';
+import { getPuzzleTypeLabel } from '../i18n/siteTexts';
 import { InteractivePuzzleWidgets } from './InteractivePuzzleWidgets';
 
 interface PuzzleSolverModalProps {
@@ -31,6 +33,7 @@ export const PuzzleSolverModal: React.FC<PuzzleSolverModalProps> = ({
   onClose,
   onSolved,
 }) => {
+  const { t, formatText } = useAuth();
   const navigate = useNavigate();
   const [puzzle, setPuzzle] = useState<Puzzle>(initialPuzzle);
   const [answer, setAnswer] = useState('');
@@ -48,6 +51,7 @@ export const PuzzleSolverModal: React.FC<PuzzleSolverModalProps> = ({
     title: string;
     unlockScope: string;
     isFirstBlood: boolean;
+    missionStatusLabel?: string | null;
   } | null>(null);
   const [revealedSectionsAlert, setRevealedSectionsAlert] = useState<
     Array<{ id: number; title: string; unlockScope: string }>
@@ -150,7 +154,7 @@ export const PuzzleSolverModal: React.FC<PuzzleSolverModalProps> = ({
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[11px] font-mono-classified uppercase tracking-widest text-amber-400">
-                  {puzzle.puzzleType}
+                  {getPuzzleTypeLabel(puzzle.puzzleType)}
                 </span>
                 <span className="text-xs text-[#546350]">•</span>
                 <span className="text-[11px] font-mono-classified text-[#9ca38f]">
@@ -159,12 +163,12 @@ export const PuzzleSolverModal: React.FC<PuzzleSolverModalProps> = ({
                 {puzzle.isSolved && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 px-2.5 py-0.5 text-[10px] font-mono-classified font-bold text-emerald-300">
                     <CheckCircle2 className="w-3 h-3" />
-                    SOLVED
+                    {t('home.badgeSolved')}
                   </span>
                 )}
               </div>
               <h2 className="font-display text-lg sm:text-xl font-bold text-white mt-0.5">
-                {puzzle.title}
+                {formatText(puzzle.title)}
               </h2>
             </div>
           </div>
@@ -185,13 +189,11 @@ export const PuzzleSolverModal: React.FC<PuzzleSolverModalProps> = ({
               <Trophy className="w-4 h-4 text-amber-400 shrink-0" />
               {puzzle.firstSolvedByName ? (
                 <span>
-                  First Solved By:{' '}
+                  {t('solver.firstSolvedBy')}{' '}
                   <strong className="text-amber-400">{puzzle.firstSolvedByName}</strong>
                 </span>
               ) : (
-                <span className="text-amber-300/90">
-                  UNCLAIMED FIRST BLOOD — Be the first operative to crack this protocol!
-                </span>
+                <span className="text-amber-300/90">{t('solver.firstBloodUnclaimed')}</span>
               )}
             </div>
 
@@ -203,8 +205,11 @@ export const PuzzleSolverModal: React.FC<PuzzleSolverModalProps> = ({
                   <UserCheck className="w-3.5 h-3.5 text-amber-400" />
                 )}
                 <span>
-                  Unlocks: <strong>{puzzle.unlocksSectionTitle}</strong> (
-                  {puzzle.unlocksSectionScope === 'global' ? 'Global Group Unlock' : 'Individual'})
+                  {t('puzzles.unlocksLabel')} <strong>{puzzle.unlocksSectionTitle}</strong> (
+                  {puzzle.unlocksSectionScope === 'global'
+                    ? t('solver.unlocksGlobal')
+                    : t('solver.unlocksIndividual')}
+                  )
                 </span>
               </div>
             )}
@@ -212,17 +217,21 @@ export const PuzzleSolverModal: React.FC<PuzzleSolverModalProps> = ({
 
           {/* Description */}
           {puzzle.description && (
-            <p className="text-sm text-[#b9c0ae] leading-relaxed">{puzzle.description}</p>
+            <p className="text-sm text-[#b9c0ae] leading-relaxed">
+              {formatText(puzzle.description)}
+            </p>
           )}
 
           {/* Main Riddle / Cipher Box */}
           <div className="rounded-xl border border-[#2d3e2a] bg-[#090d09] p-5 shadow-inner">
             <div className="text-[11px] font-mono-classified uppercase tracking-widest text-amber-400/80 mb-2.5 flex items-center justify-between">
-              <span>// ENCRYPTED TRANSMISSION & INSTRUCTIONS</span>
-              <span>ATTEMPTS LOGGED: {puzzle.failedAttempts}</span>
+              <span>{t('solver.transmissionHeader')}</span>
+              <span>
+                {t('solver.attemptsLogged')} {puzzle.failedAttempts}
+              </span>
             </div>
             <div className="font-mono-classified text-sm sm:text-base text-[#ecead8] whitespace-pre-wrap leading-relaxed">
-              {puzzle.instructions}
+              {formatText(puzzle.instructions)}
             </div>
           </div>
 
@@ -243,7 +252,7 @@ export const PuzzleSolverModal: React.FC<PuzzleSolverModalProps> = ({
           {puzzle.imageUrl && (
             <div className="rounded-xl border border-[#2c3c29] bg-[#0b100b] p-3">
               <div className="text-[11px] font-mono-classified uppercase tracking-wider text-[#9ca38f] mb-2">
-                // VISUAL EVIDENCE ATTACHMENT
+                {t('solver.visualEvidence')}
               </div>
               <a
                 href={puzzle.imageUrl}
@@ -265,7 +274,7 @@ export const PuzzleSolverModal: React.FC<PuzzleSolverModalProps> = ({
             <div className="rounded-xl border border-[#2c3c29] bg-[#0b100b] p-4">
               <div className="flex items-center gap-2 text-xs font-mono-classified uppercase text-amber-400 mb-2">
                 <Volume2 className="w-4 h-4" />
-                <span>Intercepted Audio Recording</span>
+                <span>{t('solver.audioTitle')}</span>
               </div>
               <audio controls src={puzzle.audioUrl} className="w-full" />
             </div>
@@ -276,7 +285,7 @@ export const PuzzleSolverModal: React.FC<PuzzleSolverModalProps> = ({
             <div className="rounded-xl border border-[#2c3c29] bg-[#0b100b] p-4">
               <div className="flex items-center gap-2 text-xs font-mono-classified uppercase text-amber-400 mb-2">
                 <Video className="w-4 h-4" />
-                <span>Visual Briefing Feed</span>
+                <span>{t('solver.videoTitle')}</span>
               </div>
               {puzzle.videoUrl.includes('youtube.com') || puzzle.videoUrl.includes('youtu.be') ? (
                 <iframe
@@ -295,7 +304,7 @@ export const PuzzleSolverModal: React.FC<PuzzleSolverModalProps> = ({
           {puzzle.attachments && puzzle.attachments.length > 0 && (
             <div className="rounded-xl border border-[#2c3c29] bg-[#0b100b] p-4 space-y-2">
               <div className="text-xs font-mono-classified uppercase text-amber-400">
-                // CLASSIFIED EVIDENCE FILES
+                {t('solver.attachmentsHeader')}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {puzzle.attachments.map((att, idx) => (
@@ -315,13 +324,13 @@ export const PuzzleSolverModal: React.FC<PuzzleSolverModalProps> = ({
             </div>
           )}
 
-          {/* Hints Section (Only displayed if hints are configured on this puzzle) */}
+          {/* Hints Section */}
           {puzzle.totalHintsCount > 0 && (
             <div className="rounded-xl border border-[#2b3b28] bg-[#0d140d] p-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-xs font-mono-classified uppercase tracking-wider text-amber-400">
                   <HelpCircle className="w-4 h-4" />
-                  <span>TACTICAL HINTS ({puzzle.totalHintsCount} AVAILABLE)</span>
+                  <span>{t('solver.hintsTitle', { count: puzzle.totalHintsCount })}</span>
                 </div>
 
                 {puzzle.visibleHints.length > revealedHintCount && (
@@ -330,7 +339,7 @@ export const PuzzleSolverModal: React.FC<PuzzleSolverModalProps> = ({
                     onClick={() => setRevealedHintCount((c) => c + 1)}
                     className="rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-1 text-xs font-mono-classified font-semibold text-amber-300 hover:bg-amber-500/25 transition cursor-pointer"
                   >
-                    Reveal Hint #{revealedHintCount + 1}
+                    {t('solver.revealHint', { num: revealedHintCount + 1 })}
                   </button>
                 )}
               </div>
@@ -348,7 +357,10 @@ export const PuzzleSolverModal: React.FC<PuzzleSolverModalProps> = ({
                       key={idx}
                       className="rounded-lg border border-amber-500/25 bg-amber-500/5 px-3.5 py-2.5 text-xs font-mono-classified text-amber-200"
                     >
-                      <strong className="text-amber-400">HINT #{idx + 1}:</strong> {hint}
+                      <strong className="text-amber-400">
+                        {t('solver.hintLabel', { num: idx + 1 })}
+                      </strong>{' '}
+                      {formatText(hint)}
                     </div>
                   ))}
                 </div>
@@ -359,9 +371,7 @@ export const PuzzleSolverModal: React.FC<PuzzleSolverModalProps> = ({
           {/* Answer Input Form */}
           <form onSubmit={handleSubmit} className={`space-y-3 ${shake ? 'animate-shake' : ''}`}>
             <label className="block text-xs font-mono-classified uppercase tracking-wider text-amber-400">
-              {puzzle.isSolved
-                ? '// PROTOCOL ALREADY SOLVED (YOU MAY RE-TEST YOUR ANSWER BELOW)'
-                : '// ENTER DECRYPTION ANSWER / PASSCODE'}
+              {puzzle.isSolved ? t('solver.answerLabelSolved') : t('solver.answerLabel')}
             </label>
             <div className="flex flex-col sm:flex-row gap-3">
               <div className="relative flex-1">
@@ -370,7 +380,7 @@ export const PuzzleSolverModal: React.FC<PuzzleSolverModalProps> = ({
                   type="text"
                   value={answer}
                   onChange={(e) => setAnswer(e.target.value)}
-                  placeholder="Type your answer (case-insensitive)..."
+                  placeholder={t('solver.answerPlaceholder')}
                   className="w-full rounded-xl border border-[#31452e] bg-[#080b08] pl-10 pr-4 py-3 font-mono-classified text-sm text-white placeholder-[#5c6656] focus:border-amber-400 focus:outline-none focus:ring-1 focus:ring-amber-400"
                 />
               </div>
@@ -380,7 +390,7 @@ export const PuzzleSolverModal: React.FC<PuzzleSolverModalProps> = ({
                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-6 py-3 font-mono-classified text-xs font-bold uppercase tracking-wider text-black hover:from-amber-400 hover:to-orange-400 disabled:opacity-50 transition cursor-pointer shrink-0 shadow-[0_0_20px_rgba(234,179,8,0.25)]"
               >
                 <Unlock className="w-4 h-4" />
-                <span>{submitting ? 'VERIFYING...' : 'VERIFY ANSWER'}</span>
+                <span>{submitting ? t('solver.verifying') : t('solver.verifyButton')}</span>
               </button>
             </div>
           </form>
@@ -400,38 +410,40 @@ export const PuzzleSolverModal: React.FC<PuzzleSolverModalProps> = ({
                 <AlertTriangle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
               )}
               <div className="space-y-1">
-                <p className="font-bold">{feedback.message}</p>
+                <p className="font-bold">{formatText(feedback.message)}</p>
               </div>
             </div>
           )}
 
-          {/* Post-Solve Explanation & Next Clues (Only visible once solved!) */}
+          {/* Post-Solve Explanation & Next Clues */}
           {puzzle.isSolved && (
             <div className="rounded-2xl border border-emerald-500/40 bg-emerald-950/20 p-5 space-y-4">
               <div className="flex items-center gap-2 text-emerald-400 font-mono-classified text-xs uppercase tracking-widest font-bold">
                 <CheckCircle2 className="w-4 h-4" />
-                <span>DECRYPTION DOSSIER & REWARD INTEL</span>
+                <span>{t('solver.rewardHeader')}</span>
               </div>
 
               {puzzle.successMessage && (
                 <div className="rounded-xl border border-emerald-500/30 bg-[#0b130d] p-4 font-mono-classified text-sm text-emerald-300 font-semibold">
-                  {puzzle.successMessage}
+                  {formatText(puzzle.successMessage)}
                 </div>
               )}
 
               {puzzle.explanation && (
                 <div className="text-xs sm:text-sm text-[#cfd6c4] space-y-1">
                   <span className="font-mono-classified text-[11px] uppercase text-amber-400 block">
-                    // CIPHER EXPLANATION:
+                    {t('solver.explanationHeader')}
                   </span>
-                  <p className="leading-relaxed">{puzzle.explanation}</p>
+                  <p className="leading-relaxed">{formatText(puzzle.explanation)}</p>
                 </div>
               )}
 
               {puzzle.nextClueText && (
                 <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs sm:text-sm font-mono-classified text-amber-200">
-                  <strong className="text-amber-400 block mb-1">// NEXT DIRECTIVE / CLUE:</strong>
-                  {puzzle.nextClueText}
+                  <strong className="text-amber-400 block mb-1">
+                    {t('solver.nextClueHeader')}
+                  </strong>
+                  {formatText(puzzle.nextClueText)}
                 </div>
               )}
 
@@ -441,12 +453,17 @@ export const PuzzleSolverModal: React.FC<PuzzleSolverModalProps> = ({
                     <span className="text-[10px] font-mono-classified uppercase tracking-widest text-amber-300 block">
                       {unlockedSectionAlert?.unlockScope === 'global' ||
                       puzzle.unlocksSectionScope === 'global'
-                        ? '🌍 GLOBAL SYNDICATE DOSSIER UNLOCKED'
-                        : '🔓 INDIVIDUAL DOSSIER UNLOCKED'}
+                        ? t('solver.unlockedGlobalTag')
+                        : t('solver.unlockedIndividualTag')}
                     </span>
                     <h4 className="font-display font-bold text-white text-base">
                       {unlockedSectionAlert?.title || puzzle.unlocksSectionTitle}
                     </h4>
+                    {unlockedSectionAlert?.missionStatusLabel && (
+                      <span className="mt-1 inline-block rounded bg-emerald-500/20 border border-emerald-500/40 px-2 py-0.5 text-[10px] font-mono-classified font-bold text-emerald-300">
+                        {t('solver.missionStatusUpdated')} {unlockedSectionAlert.missionStatusLabel}
+                      </span>
+                    )}
                   </div>
                   <button
                     type="button"
@@ -460,7 +477,7 @@ export const PuzzleSolverModal: React.FC<PuzzleSolverModalProps> = ({
                     }}
                     className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 font-mono-classified text-xs font-bold uppercase text-black hover:bg-amber-300 transition cursor-pointer shrink-0"
                   >
-                    <span>Open Unlocked Dossier</span>
+                    <span>{t('solver.openUnlockedDossier')}</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
@@ -475,7 +492,7 @@ export const PuzzleSolverModal: React.FC<PuzzleSolverModalProps> = ({
                     >
                       <div>
                         <span className="text-[10px] font-mono-classified uppercase tracking-widest text-amber-300 block">
-                          👁️ NEW DOSSIER REVEALED & MADE VISIBLE
+                          {t('solver.revealedDossierTag')}
                         </span>
                         <h4 className="font-display font-bold text-white text-base">
                           {rs.title}
@@ -489,7 +506,7 @@ export const PuzzleSolverModal: React.FC<PuzzleSolverModalProps> = ({
                         }}
                         className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2 font-mono-classified text-xs font-bold uppercase text-black hover:bg-amber-300 transition cursor-pointer shrink-0"
                       >
-                        <span>View Dossier</span>
+                        <span>{t('solver.viewDossier')}</span>
                         <ArrowRight className="w-4 h-4" />
                       </button>
                     </div>
@@ -506,7 +523,7 @@ export const PuzzleSolverModal: React.FC<PuzzleSolverModalProps> = ({
                     >
                       <div>
                         <span className="text-[10px] font-mono-classified uppercase tracking-widest text-purple-300 block">
-                          🧩 NEW PUZZLE PROTOCOL DISCOVERED
+                          {t('solver.revealedPuzzleTag')}
                         </span>
                         <h4 className="font-display font-bold text-white text-base">
                           {rp.title}
@@ -520,7 +537,7 @@ export const PuzzleSolverModal: React.FC<PuzzleSolverModalProps> = ({
                         }}
                         className="inline-flex items-center gap-2 rounded-xl bg-purple-400 px-4 py-2 font-mono-classified text-xs font-bold uppercase text-black hover:bg-purple-300 transition cursor-pointer shrink-0"
                       >
-                        <span>Open Discovered Puzzle</span>
+                        <span>{t('solver.openDiscoveredPuzzle')}</span>
                         <ArrowRight className="w-4 h-4" />
                       </button>
                     </div>

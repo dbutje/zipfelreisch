@@ -10,18 +10,18 @@ import { ArchivePage } from './pages/ArchivePage';
 import { AdminPage } from './pages/AdminPage';
 
 const AppRoutes: React.FC = () => {
-  const { user, loading, settings } = useAuth();
+  const { user, loading, settings, agencyName, t, formatText } = useAuth();
 
   if (loading) {
     return (
       <div className="min-h-screen bg-[#080c08] flex flex-col items-center justify-center p-6 text-center">
         <img
           src="/assets/frog-seal.jpg"
-          alt="Zipfelkrötenfrosch Seal"
+          alt={agencyName}
           className="w-20 h-20 rounded-full border-2 border-amber-400 mb-4 animate-pulse"
         />
         <span className="font-mono-classified text-xs uppercase tracking-[0.25em] text-amber-400">
-          // INITIALIZING SYNDICATE TERMINAL...
+          {t('app.loading')}
         </span>
       </div>
     );
@@ -49,10 +49,8 @@ const AppRoutes: React.FC = () => {
       </main>
       <footer className="border-t border-[#1e2a1d] bg-[#070a07] py-5 text-center text-[11px] font-mono-classified text-[#7d8673]">
         <div className="mx-auto max-w-7xl px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span>{settings.footer_text}</span>
-          <span className="text-amber-400/80">
-            🐸 DER ZIPFELKRÖTENFROSCH // DIGITAL ESCAPE ROOM TERMINAL
-          </span>
+          <span>{formatText(settings.footer_text)}</span>
+          <span className="text-amber-400/80">{t('app.footerRight')}</span>
         </div>
       </footer>
     </div>

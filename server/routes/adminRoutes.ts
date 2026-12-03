@@ -108,6 +108,7 @@ router.get('/overview', (_req: AuthenticatedRequest, res: Response) => {
       title: s.title,
       subtitle: s.subtitle,
       description: s.description,
+      teaserImageUrl: s.teaser_image_url || '',
       unlockMode: s.unlock_mode,
       unlockScope: s.unlock_scope,
       hasPassword: Boolean(s.password_hash && s.password_hash.length > 0),
@@ -122,6 +123,7 @@ router.get('/overview', (_req: AuthenticatedRequest, res: Response) => {
       visibleAfterSectionId: s.visible_after_section_id || null,
       visibleAfterPuzzleId: s.visible_after_puzzle_id || null,
       revealScope: s.reveal_scope || 'global',
+      missionStatusOnUnlock: s.mission_status_on_unlock || '',
       embeddedPuzzleIds: puzzlesRaw
         .filter((p) => Number(p.section_id) === Number(s.id))
         .map((p) => Number(p.id)),
@@ -208,6 +210,8 @@ router.put('/settings', (req: AuthenticatedRequest, res: Response) => {
 
   const allowedKeys = [
     'site_title',
+    'group_name',
+    'agency_name',
     'site_codename',
     'intro_message',
     'mission_briefing_subtext',
@@ -220,12 +224,22 @@ router.put('/settings', (req: AuthenticatedRequest, res: Response) => {
     'group_invite_code',
     'show_demo_credentials',
     'footer_text',
+    'ui_texts_json',
   ];
 
   for (const key of allowedKeys) {
     if (updates[key] !== undefined) {
-      upsert.run(key, String(updates[key]));
+      if (key === 'ui_texts_json' && typeof updates[key] === 'object') {
+        upsert.run(key, JSON.stringify(updates[key]));
+      } else {
+        upsert.run(key, String(updates[key]));
+      }
     }
+  }
+
+  // Keep site_codename in sync if only group_name was updated and site_codename wasn't explicitly set
+  if (updates.group_name !== undefined && updates.site_codename === undefined) {
+    upsert.run('site_codename', String(updates.group_name).trim().toUpperCase());
   }
 
   if (updates.new_admin_password && String(updates.new_admin_password).trim().length >= 4) {
@@ -236,7 +250,7 @@ router.put('/settings', (req: AuthenticatedRequest, res: Response) => {
   }
 
   res.json({
-    message: 'Syndicate settings updated successfully.',
+    message: 'Website-instellingen succesvol opgeslagen.',
     settings: getSettingsMap(),
   });
 });
@@ -489,18 +503,20 @@ router.post('/sections', (req: AuthenticatedRequest, res: Response) => {
   const result = db
     .prepare(
       `INSERT INTO sections (
-        title, subtitle, description, unlock_mode, unlock_scope,
+        title, subtitle, description, teaser_image_url, unlock_mode, unlock_scope,
         password_hash, password_plain_hint, assigned_user_ids_json, consensus_keys_json,
         visibility_mode, visible_after_section_id, visible_after_puzzle_id, reveal_scope,
+        mission_status_on_unlock,
         content, additional_clues_json,
         image_url, images_json, video_url, attachments_json,
         display_order, is_visible, is_globally_unlocked
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .run(
       String(b.title).trim(),
       String(b.subtitle || ''),
       String(b.description || ''),
+      String(b.teaserImageUrl || ''),
       unlockMode,
       unlockScope,
       passwordHash,
@@ -511,6 +527,7 @@ router.post('/sections', (req: AuthenticatedRequest, res: Response) => {
       b.visibleAfterSectionId ? Number(b.visibleAfterSectionId) : null,
       b.visibleAfterPuzzleId ? Number(b.visibleAfterPuzzleId) : null,
       revealScope,
+      String(b.missionStatusOnUnlock || '').trim(),
       String(b.content || ''),
       JSON.stringify(Array.isArray(b.additionalClues) ? b.additionalClues : []),
       String(b.imageUrl || ''),
@@ -606,9 +623,10 @@ router.put('/sections/:id', (req: AuthenticatedRequest, res: Response) => {
 
   db.prepare(
     `UPDATE sections SET
-      title = ?, subtitle = ?, description = ?, unlock_mode = ?, unlock_scope = ?,
+      title = ?, subtitle = ?, description = ?, teaser_image_url = ?, unlock_mode = ?, unlock_scope = ?,
       password_hash = ?, password_plain_hint = ?, assigned_user_ids_json = ?, consensus_keys_json = ?,
       visibility_mode = ?, visible_after_section_id = ?, visible_after_puzzle_id = ?, reveal_scope = ?,
+      mission_status_on_unlock = ?,
       content = ?, additional_clues_json = ?,
       image_url = ?, images_json = ?, video_url = ?, attachments_json = ?,
       display_order = ?, is_visible = ?, is_globally_unlocked = ?
@@ -617,6 +635,7 @@ router.put('/sections/:id', (req: AuthenticatedRequest, res: Response) => {
     String(b.title).trim(),
     String(b.subtitle || ''),
     String(b.description || ''),
+    String(b.teaserImageUrl || ''),
     unlockMode,
     unlockScope,
     passwordHash,
@@ -627,6 +646,7 @@ router.put('/sections/:id', (req: AuthenticatedRequest, res: Response) => {
     b.visibleAfterSectionId ? Number(b.visibleAfterSectionId) : null,
     b.visibleAfterPuzzleId ? Number(b.visibleAfterPuzzleId) : null,
     revealScope,
+    String(b.missionStatusOnUnlock || '').trim(),
     String(b.content || ''),
     JSON.stringify(Array.isArray(b.additionalClues) ? b.additionalClues : []),
     String(b.imageUrl || ''),

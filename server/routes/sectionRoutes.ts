@@ -22,6 +22,7 @@ interface RawSectionRow {
   title: string;
   subtitle: string;
   description: string;
+  teaser_image_url: string;
   unlock_mode: 'always_unlocked' | 'password' | 'puzzle' | 'both';
   unlock_scope: 'individual' | 'global' | 'consensus';
   password_hash: string;
@@ -32,6 +33,7 @@ interface RawSectionRow {
   visible_after_section_id: number | null;
   visible_after_puzzle_id: number | null;
   reveal_scope: string;
+  mission_status_on_unlock: string;
   content: string;
   additional_clues_json: string;
   image_url: string;
@@ -159,6 +161,7 @@ function formatSectionForUser(
     title: sec.title,
     subtitle: sec.subtitle,
     description: sec.description,
+    teaserImageUrl: sec.teaser_image_url || null,
     unlockMode: sec.unlock_mode,
     unlockScope: sec.unlock_scope,
     isPersonalized,
@@ -263,7 +266,7 @@ router.post('/:id/unlock', requireAuth, (req: AuthenticatedRequest, res: Respons
   const { password } = req.body || {};
 
   if (!password || String(password).trim().length === 0) {
-    res.status(400).json({ error: 'Please enter a clearance password.' });
+    res.status(400).json({ error: 'Vul een wachtwoord in.' });
     return;
   }
 
@@ -272,7 +275,7 @@ router.post('/:id/unlock', requireAuth, (req: AuthenticatedRequest, res: Respons
     .get(sectionId) as unknown as RawSectionRow | undefined;
 
   if (!section) {
-    res.status(404).json({ error: 'Dossier not found.' });
+    res.status(404).json({ error: 'Dossier niet gevonden.' });
     return;
   }
 
@@ -280,7 +283,7 @@ router.post('/:id/unlock', requireAuth, (req: AuthenticatedRequest, res: Respons
   const assignedIds = safeParseArray<number>(section.assigned_user_ids_json).map(Number);
   if (assignedIds.length > 0 && !assignedIds.includes(userId)) {
     res.status(403).json({
-      error: 'ACCESS DENIED: This dossier is assigned exclusively to another operative.',
+      error: 'TOEGANG GEWEIGERD: Dit dossier is exclusief toegewezen aan een andere deelnemer.',
     });
     return;
   }
@@ -288,7 +291,7 @@ router.post('/:id/unlock', requireAuth, (req: AuthenticatedRequest, res: Respons
   if (section.unlock_mode === 'puzzle' && section.unlock_scope !== 'consensus') {
     res.status(400).json({
       error:
-        'This dossier cannot be unlocked with a direct password. You must solve the linked Decryption Protocol.',
+        'Dit dossier kan niet met een wachtwoord worden geopend. Los eerst de gekoppelde puzzel op.',
     });
     return;
   }
@@ -316,29 +319,36 @@ router.post('/:id/unlock', requireAuth, (req: AuthenticatedRequest, res: Respons
       if (matchedOther) {
         res.status(401).json({
           unlocked: false,
-          error: `ACCESS DENIED: That personal password belongs to Operative ${matchedOther.username}! Each operative must log into their own account and enter their own personal password.`,
+          error: `TOEGANG GEWEIGERD: Dat persoonlijke wachtwoord hoort bij ${matchedOther.username}! Elke deelnemer moet op zijn eigen account inloggen en zijn eigen sleutel invoeren.`,
         });
         return;
       }
 
       res.status(401).json({
         unlocked: false,
-        error: `ACCESS DENIED: Invalid personal consensus password for Operative ${username}. Solve your Personalized Puzzle to acquire your personal key!`,
+        error: `TOEGANG GEWEIGERD: Ongeldig persoonlijk wachtwoord voor ${username}. Los je Persoonlijke Puzzel op om jouw sleutel te vinden!`,
       });
       return;
     }
 
     // Personal key is valid! Record this operative's verification
     db.prepare(
-      "INSERT OR IGNORE INTO user_section_unlocks (user_id, section_id, unlock_method, unlocked_at) VALUES (?, ?, 'Personal Consensus Key', datetime('now'))"
+      "INSERT OR IGNORE INTO user_section_unlocks (user_id, section_id, unlock_method, unlocked_at) VALUES (?, ?, 'Persoonlijke Consensus-sleutel', datetime('now'))"
     ).run(userId, sectionId);
 
     const consensusAfter = computeConsensusStatus(section, userId)!;
 
     if (consensusAfter.isComplete && section.is_globally_unlocked === 0) {
       db.prepare(
-        "UPDATE sections SET is_globally_unlocked = 1, first_unlocked_by_user_id = ?, first_unlocked_by_name = ?, first_unlocked_at = datetime('now'), first_unlock_method = 'Multi-Operative Consensus' WHERE id = ?"
-      ).run(userId, `All Operatives (Final key by ${username})`, sectionId);
+        "UPDATE sections SET is_globally_unlocked = 1, first_unlocked_by_user_id = ?, first_unlocked_by_name = ?, first_unlocked_at = datetime('now'), first_unlock_method = 'Gezamenlijke Consensus' WHERE id = ?"
+      ).run(userId, `Alle Deelnemers (Laatste sleutel door ${username})`, sectionId);
+
+      const newStatusLabel = (section.mission_status_on_unlock || '').trim();
+      if (newStatusLabel) {
+        db.prepare(
+          "INSERT OR REPLACE INTO site_settings (key, value) VALUES ('mission_status_label', ?)"
+        ).run(newStatusLabel);
+      }
 
       db.prepare(
         'INSERT INTO activity_logs (user_id, username, event_type, target_id, target_title, details, is_first_blood) VALUES (?, ?, ?, ?, ?, ?, ?)'
@@ -348,7 +358,9 @@ router.post('/:id/unlock', requireAuth, (req: AuthenticatedRequest, res: Respons
         'CONSENSUS_SECTION_UNLOCKED',
         sectionId,
         section.title,
-        `🏆 FULL SYNDICATE CONSENSUS! Operative ${username} entered the final personal key (${consensusAfter.verifiedCount}/${consensusAfter.requiredCount}), unlocking [${section.title}] for the entire group!`,
+        `🏆 VOLLEDIGE GROEPSCONSENSUS! ${username} vulde de laatste persoonlijke sleutel in (${consensusAfter.verifiedCount}/${consensusAfter.requiredCount}), waardoor [${section.title}] voor iedereen is ontgrendeld!${
+          newStatusLabel ? ` Missiestatus bijgewerkt naar [${newStatusLabel}].` : ''
+        }`,
         1
       );
     } else {
@@ -360,7 +372,7 @@ router.post('/:id/unlock', requireAuth, (req: AuthenticatedRequest, res: Respons
         'CONSENSUS_KEY_VERIFIED',
         sectionId,
         section.title,
-        `Operative ${username} verified their personal key for [${section.title}] (${consensusAfter.verifiedCount}/${consensusAfter.requiredCount} operatives verified).`,
+        `${username} heeft zijn/haar persoonlijke sleutel geverifieerd voor [${section.title}] (${consensusAfter.verifiedCount}/${consensusAfter.requiredCount} deelnemers klaar).`,
         0
       );
     }
@@ -382,8 +394,8 @@ router.post('/:id/unlock', requireAuth, (req: AuthenticatedRequest, res: Respons
       keyVerified: true,
       consensusComplete: formattedSec.isUnlocked,
       message: formattedSec.isUnlocked
-        ? `🏆 CONSENSUS COMPLETE (${consensusAfter.verifiedCount}/${consensusAfter.requiredCount})! All operatives have entered their personal passwords. ${updatedSec.title} is now UNLOCKED!`
-        : `✅ PERSONAL KEY VERIFIED (${consensusAfter.verifiedCount}/${consensusAfter.requiredCount} Operatives Ready)! Waiting for remaining operatives to enter their personal passwords before this section unlocks.`,
+        ? `🏆 CONSENSUS VOLTOOID (${consensusAfter.verifiedCount}/${consensusAfter.requiredCount})! Alle deelnemers hebben hun persoonlijke wachtwoord ingevoerd. ${updatedSec.title} is nu ONTGRENDELD!`
+        : `✅ PERSOONLIJKE SLEUTEL GOEDGEKEURD (${consensusAfter.verifiedCount}/${consensusAfter.requiredCount} Deelnemers Klaar)! Nog even wachten op de overige deelnemers voordat dit dossier opent.`,
       section: formattedSec,
     });
     return;
@@ -393,21 +405,28 @@ router.post('/:id/unlock', requireAuth, (req: AuthenticatedRequest, res: Respons
   if (!section.password_hash || !verifyPassword(String(password), section.password_hash, true)) {
     res.status(401).json({
       unlocked: false,
-      error: 'ACCESS DENIED: Invalid dossier password.',
+      error: 'TOEGANG GEWEIGERD: Ongeldig dossierwachtwoord.',
     });
     return;
   }
 
   db.prepare(
-    "INSERT OR IGNORE INTO user_section_unlocks (user_id, section_id, unlock_method, unlocked_at) VALUES (?, ?, 'Direct Passcode', datetime('now'))"
+    "INSERT OR IGNORE INTO user_section_unlocks (user_id, section_id, unlock_method, unlocked_at) VALUES (?, ?, 'Direct Wachtwoord', datetime('now'))"
   ).run(userId, sectionId);
 
   let isFirstBlood = false;
   if (!section.first_unlocked_by_name) {
     isFirstBlood = true;
     db.prepare(
-      "UPDATE sections SET first_unlocked_by_user_id = ?, first_unlocked_by_name = ?, first_unlocked_at = datetime('now'), first_unlock_method = 'Direct Passcode' WHERE id = ?"
+      "UPDATE sections SET first_unlocked_by_user_id = ?, first_unlocked_by_name = ?, first_unlocked_at = datetime('now'), first_unlock_method = 'Direct Wachtwoord' WHERE id = ?"
     ).run(userId, username, sectionId);
+  }
+
+  const newStatusLabel = (section.mission_status_on_unlock || '').trim();
+  if (newStatusLabel) {
+    db.prepare(
+      "INSERT OR REPLACE INTO site_settings (key, value) VALUES ('mission_status_label', ?)"
+    ).run(newStatusLabel);
   }
 
   if (section.unlock_scope === 'global' && section.is_globally_unlocked === 0) {
@@ -420,7 +439,9 @@ router.post('/:id/unlock', requireAuth, (req: AuthenticatedRequest, res: Respons
       'GLOBAL_SECTION_UNLOCKED',
       sectionId,
       section.title,
-      `GLOBAL BREAKTHROUGH! Operative ${username} entered the master passcode and unlocked [${section.title}] for the entire group!`,
+      `GROEPSDOORBRAAK! ${username} heeft het wachtwoord ingevuld en [${section.title}] voor de hele groep ontgrendeld!${
+        newStatusLabel ? ` Missiestatus bijgewerkt naar [${newStatusLabel}].` : ''
+      }`,
       1
     );
   } else {
@@ -432,7 +453,9 @@ router.post('/:id/unlock', requireAuth, (req: AuthenticatedRequest, res: Respons
       'SECTION_UNLOCKED',
       sectionId,
       section.title,
-      `Operative ${username} unlocked [${section.title}] via Direct Passcode.`,
+      `${username} heeft [${section.title}] ontgrendeld met een wachtwoord.${
+        newStatusLabel ? ` Missiestatus bijgewerkt naar [${newStatusLabel}].` : ''
+      }`,
       isFirstBlood ? 1 : 0
     );
   }
@@ -451,10 +474,12 @@ router.post('/:id/unlock', requireAuth, (req: AuthenticatedRequest, res: Respons
     unlocked: true,
     keyVerified: true,
     isFirstBlood,
+    updatedMissionStatusLabel: newStatusLabel || null,
     message:
-      updatedSec.unlock_scope === 'global'
-        ? `GLOBAL VAULT UNLOCKED! You have unlocked ${updatedSec.title} for the entire group!`
-        : `CLEARANCE GRANTED! ${updatedSec.title} is now unlocked.`,
+      (updatedSec.unlock_scope === 'global'
+        ? `GROEPSKLUIS ONTGRENDELD! Je hebt ${updatedSec.title} geopend voor de hele groep!`
+        : `TOEGANG VERLEEND! ${updatedSec.title} is nu ontgrendeld.`) +
+      (newStatusLabel ? ` Missiestatus bijgewerkt naar: "${newStatusLabel}"` : ''),
     section: formatSectionForUser(updatedSec, userId, userUnlock, [], []),
   });
 });

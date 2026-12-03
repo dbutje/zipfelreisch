@@ -11,6 +11,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { apiFetch } from '../api';
+import { useAuth } from '../context/AuthContext';
 import type { Section } from '../types';
 
 interface SectionUnlockModalProps {
@@ -24,6 +25,7 @@ export const SectionUnlockModal: React.FC<SectionUnlockModalProps> = ({
   onClose,
   onUnlocked,
 }) => {
+  const { t, formatText } = useAuth();
   const [section, setSection] = useState<Section>(initialSection);
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -60,7 +62,7 @@ export const SectionUnlockModal: React.FC<SectionUnlockModalProps> = ({
         setVerifiedNotice(res.message);
       }
     } catch (err: any) {
-      setError(err.message || 'Invalid dossier password.');
+      setError(err.message || 'Ongeldig dossierwachtwoord.');
       setShake(true);
       setTimeout(() => setShake(false), 500);
     } finally {
@@ -82,9 +84,11 @@ export const SectionUnlockModal: React.FC<SectionUnlockModalProps> = ({
             </div>
             <div>
               <span className="text-[10px] font-mono-classified uppercase tracking-widest text-amber-400">
-                // CLASSIFIED DOSSIER SECURITY GATE
+                {t('unlockModal.tag')}
               </span>
-              <h3 className="font-display text-lg font-bold text-white">{section.title}</h3>
+              <h3 className="font-display text-lg font-bold text-white">
+                {formatText(section.title)}
+              </h3>
             </div>
           </div>
 
@@ -108,40 +112,38 @@ export const SectionUnlockModal: React.FC<SectionUnlockModalProps> = ({
               <>
                 <Users className="w-4 h-4 text-orange-400 shrink-0" />
                 <span>
-                  <strong className="text-orange-400">MULTI-OPERATIVE CONSENSUS LOCK:</strong>{' '}
-                  Unlocks ONLY after every required friend enters their personal password acquired
-                  from their Personalized Puzzle!
+                  <strong className="text-orange-400">{t('unlockModal.consensusBold')}</strong>{' '}
+                  {t('unlockModal.consensusText')}
                 </span>
               </>
             ) : section.unlockScope === 'global' ? (
               <>
                 <Globe className="w-4 h-4 text-amber-400 shrink-0" />
                 <span>
-                  <strong className="text-amber-400">GLOBAL SYNDICATE VAULT:</strong> Unlocking this
-                  dossier opens it for all friends and records you as the First Solver!
+                  <strong className="text-amber-400">{t('unlockModal.globalBold')}</strong>{' '}
+                  {t('unlockModal.globalText')}
                 </span>
               </>
             ) : (
               <>
                 <UserCheck className="w-4 h-4 text-emerald-400 shrink-0" />
                 <span>
-                  <strong className="text-emerald-400">INDIVIDUAL CLEARANCE:</strong> Each friend
-                  must unlock this dossier for their own terminal.
+                  <strong className="text-emerald-400">{t('unlockModal.individualBold')}</strong>{' '}
+                  {t('unlockModal.individualText')}
                 </span>
               </>
             )}
           </div>
 
-          {/* Live Consensus Checklist inside Modal */}
           {section.unlockScope === 'consensus' && section.consensusStatus && (
             <div className="rounded-xl border border-[#283826] bg-[#090d09] p-3.5 space-y-2">
               <div className="flex items-center justify-between text-[11px] font-mono-classified">
                 <span className="text-amber-400 uppercase font-bold">
-                  // OPERATIVE KEY STATUS
+                  {t('unlockModal.keyStatusHeader')}
                 </span>
                 <span className="text-emerald-400 font-bold">
                   {section.consensusStatus.verifiedCount} / {section.consensusStatus.requiredCount}{' '}
-                  KEYS ENTERED
+                  {t('unlockModal.keysEntered')}
                 </span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -156,7 +158,7 @@ export const SectionUnlockModal: React.FC<SectionUnlockModalProps> = ({
                   >
                     <span className="font-bold">{op.username}</span>
                     <span className="text-[10px]">
-                      {op.hasVerified ? '✓ KEY VERIFIED' : '🔒 PENDING'}
+                      {op.hasVerified ? t('unlockModal.keyVerified') : t('unlockModal.keyPending')}
                     </span>
                   </div>
                 ))}
@@ -164,7 +166,7 @@ export const SectionUnlockModal: React.FC<SectionUnlockModalProps> = ({
             </div>
           )}
 
-          <p className="text-xs sm:text-sm text-[#b9c0ae]">{section.description}</p>
+          <p className="text-xs sm:text-sm text-[#b9c0ae]">{formatText(section.description)}</p>
 
           {verifiedNotice && (
             <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/40 bg-emerald-950/40 p-3.5 text-xs font-mono-classified text-emerald-200">
@@ -177,8 +179,8 @@ export const SectionUnlockModal: React.FC<SectionUnlockModalProps> = ({
             <div>
               <label className="block text-xs font-mono-classified uppercase tracking-wider text-amber-400 mb-2">
                 {section.unlockScope === 'consensus'
-                  ? 'ENTER YOUR PERSONAL CONSENSUS PASSWORD'
-                  : 'ENTER DIRECT DOSSIER PASSWORD'}
+                  ? t('unlockModal.consensusInputLabel')
+                  : t('unlockModal.passwordInputLabel')}
               </label>
               <div className="relative">
                 <KeyRound className="w-4 h-4 text-amber-400/70 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -189,8 +191,8 @@ export const SectionUnlockModal: React.FC<SectionUnlockModalProps> = ({
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={
                     section.unlockScope === 'consensus'
-                      ? 'Enter the personal password from your Personalized Puzzle...'
-                      : 'Enter secret password...'
+                      ? t('unlockModal.consensusPlaceholder')
+                      : t('unlockModal.passwordPlaceholder')
                   }
                   className="w-full rounded-xl border border-[#31452e] bg-[#080b08] pl-10 pr-4 py-3 font-mono-classified text-sm text-white placeholder-[#5c6656] focus:border-amber-400 focus:outline-none"
                 />
@@ -216,7 +218,7 @@ export const SectionUnlockModal: React.FC<SectionUnlockModalProps> = ({
                 }}
                 className="rounded-xl border border-[#2c3b2a] bg-[#141c13] px-4 py-2.5 font-mono-classified text-xs uppercase text-[#b9c0ae] hover:text-white cursor-pointer"
               >
-                Close
+                {t('unlockModal.close')}
               </button>
               <button
                 type="submit"
@@ -226,10 +228,10 @@ export const SectionUnlockModal: React.FC<SectionUnlockModalProps> = ({
                 <Unlock className="w-4 h-4" />
                 <span>
                   {loading
-                    ? 'VERIFYING...'
+                    ? t('unlockModal.verifying')
                     : section.unlockScope === 'consensus'
-                    ? 'SUBMIT PERSONAL KEY'
-                    : 'UNLOCK DOSSIER'}
+                    ? t('unlockModal.submitConsensus')
+                    : t('unlockModal.submitPassword')}
                 </span>
               </button>
             </div>

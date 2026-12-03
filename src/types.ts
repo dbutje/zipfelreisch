@@ -20,6 +20,8 @@ export interface DemoHint {
 
 export interface PublicSettings {
   site_title: string;
+  group_name: string;
+  agency_name: string;
   site_codename: string;
   intro_message: string;
   mission_briefing_subtext: string;
@@ -31,6 +33,7 @@ export interface PublicSettings {
   visual_theme: string;
   footer_text: string;
   show_demo_credentials: boolean;
+  ui_texts: Record<string, string>;
   demo_hint?: DemoHint | null;
 }
 
@@ -139,6 +142,7 @@ export interface Section {
   title: string;
   subtitle: string;
   description: string;
+  teaserImageUrl?: string | null;
   unlockMode: 'always_unlocked' | 'password' | 'puzzle' | 'both';
   unlockScope: 'individual' | 'global' | 'consensus';
   isPersonalized?: boolean;
@@ -196,6 +200,7 @@ export interface AdminSection {
   title: string;
   subtitle: string;
   description: string;
+  teaserImageUrl?: string;
   unlockMode: 'always_unlocked' | 'password' | 'puzzle' | 'both';
   unlockScope: 'individual' | 'global' | 'consensus';
   hasPassword: boolean;
@@ -206,6 +211,7 @@ export interface AdminSection {
   visibleAfterSectionId?: number | null;
   visibleAfterPuzzleId?: number | null;
   revealScope?: 'global' | 'individual';
+  missionStatusOnUnlock?: string;
   embeddedPuzzleIds?: number[];
   content: string;
   additionalClues: AdditionalClue[];

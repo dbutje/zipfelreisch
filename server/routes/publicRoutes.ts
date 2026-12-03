@@ -26,25 +26,45 @@ function isAssignedToUser(assignedJson: string, userId: number): boolean {
 
 function getPublicSafeSettings(settings: Record<string, string>) {
   const showDemo = settings.show_demo_credentials === 'true';
+  const groupName =
+    (settings.group_name && settings.group_name.trim()) ||
+    (settings.site_codename && settings.site_codename.trim()) ||
+    'Syndicate Zipfelkrötenfrosch';
+  const agencyName =
+    (settings.agency_name && settings.agency_name.trim()) ||
+    'Directoraat der Inlichtingendienst';
+
+  let uiTexts: Record<string, string> = {};
+  try {
+    const parsed = JSON.parse(settings.ui_texts_json || '{}');
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      uiTexts = parsed;
+    }
+  } catch {
+    uiTexts = {};
+  }
+
   return {
-    site_title: settings.site_title || 'OPERATION: UNKNOWN',
-    site_codename: settings.site_codename || 'SYNDICATE ZIPFELKRÖTENFROSCH',
+    site_title: settings.site_title || 'OPERATIE: ONBEKEND',
+    group_name: groupName,
+    agency_name: agencyName,
+    site_codename: settings.site_codename || groupName.toUpperCase(),
     intro_message:
       settings.intro_message ||
-      'An assignment has been prepared. Your objective is to uncover the destination. Information is classified. Access must be earned.',
+      'Er is een geheime opdracht voorbereid. Jouw doel is om de bestemming te achterhalen. Alle informatie is geheim. Toegang moet worden verdiend.',
     mission_briefing_subtext: settings.mission_briefing_subtext || '',
-    mission_status_label: settings.mission_status_label || 'ACTIVE INVESTIGATION // PHASE I',
+    mission_status_label: settings.mission_status_label || 'ACTIEF ONDERZOEK // FASE I',
     countdown_enabled: settings.countdown_enabled === 'true',
     countdown_date: settings.countdown_date || '',
-    countdown_heading: settings.countdown_heading || 'TIME UNTIL DEPARTURE',
+    countdown_heading: settings.countdown_heading || 'TIJD TOT VERTREK',
     countdown_completed_message:
       settings.countdown_completed_message ||
-      'THE OPERATION HAS COMMENCED. RENDEZVOUS AT DESIGNATED COORDINATES.',
+      'DE OPERATIE IS BEGONNEN. VERZAMEL OP DE AANGEWEZEN COÖRDINATEN.',
     visual_theme: settings.visual_theme || 'zipfel_syndicate',
     footer_text:
-      settings.footer_text ||
-      'CLASSIFIED TERMINAL // DIRECTORATE OF DER ZIPFELKRÖTENFROSCH',
+      settings.footer_text || `GEHEIME TERMINAL // ${agencyName.toUpperCase()}`,
     show_demo_credentials: showDemo,
+    ui_texts: uiTexts,
     demo_hint: showDemo
       ? {
           friendUsername: 'AgentKroete',

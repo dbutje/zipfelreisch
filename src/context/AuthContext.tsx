@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { apiFetch, setStoredToken, getStoredToken } from '../api';
 import type {
   User,
@@ -7,21 +7,25 @@ import type {
   ActivityLog,
   LeaderboardEntry,
 } from '../types';
+import { interpolateVariables, resolveSiteText, type TextKey } from '../i18n/siteTexts';
 
 const DEFAULT_SETTINGS: PublicSettings = {
-  site_title: 'OPERATION: UNKNOWN',
+  site_title: 'OPERATIE: ONBEKEND',
+  group_name: 'Syndicate Zipfelkrötenfrosch',
+  agency_name: 'Directoraat der Inlichtingendienst',
   site_codename: 'SYNDICATE ZIPFELKRÖTENFROSCH',
   intro_message:
-    'An assignment has been prepared. Your objective is to uncover the destination. Information is classified. Access must be earned.',
+    'Er is een geheime opdracht voorbereid. Jouw doel is om de bestemming te achterhalen. Alle informatie is geheim. Toegang moet worden verdiend.',
   mission_briefing_subtext: '',
-  mission_status_label: 'ACTIVE INVESTIGATION // PHASE I',
+  mission_status_label: 'ACTIEF ONDERZOEK // FASE I',
   countdown_enabled: false,
   countdown_date: '',
-  countdown_heading: 'TIME UNTIL DEPARTURE',
-  countdown_completed_message: 'THE OPERATION HAS COMMENCED. RENDEZVOUS AT DESIGNATED COORDINATES.',
+  countdown_heading: 'TIJD TOT VERTREK',
+  countdown_completed_message: 'DE OPERATIE IS BEGONNEN. VERZAMEL OP DE AANGEWEZEN COÖRDINATEN.',
   visual_theme: 'zipfel_syndicate',
-  footer_text: 'CLASSIFIED TERMINAL // DIRECTORATE OF DER ZIPFELKRÖTENFROSCH',
+  footer_text: 'GEHEIME TERMINAL // DIRECTORAAT VAN SYNDICATE ZIPFELKRÖTENFROSCH',
   show_demo_credentials: true,
+  ui_texts: {},
   demo_hint: null,
 };
 
@@ -38,6 +42,15 @@ interface AuthContextValue {
   user: User | null;
   loading: boolean;
   settings: PublicSettings;
+  groupName: string;
+  agencyName: string;
+  agentName: string;
+  templateVars: Record<string, string | number>;
+  t: (key: TextKey, vars?: Record<string, string | number>) => string;
+  formatText: (
+    text: string | null | undefined,
+    vars?: Record<string, string | number>
+  ) => string;
   stats: DashboardStats;
   activityLogs: ActivityLog[];
   leaderboard: LeaderboardEntry[];
@@ -158,12 +171,121 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return res.message;
   };
 
+  const groupName =
+    (settings.group_name && settings.group_name.trim()) ||
+    (settings.site_codename && settings.site_codename.trim()) ||
+    'Syndicate Zipfelkrötenfrosch';
+
+  const agencyName =
+    (settings.agency_name && settings.agency_name.trim()) ||
+    'Directoraat der Inlichtingendienst';
+
+  const agentName = user?.username || 'Agent';
+
+  const templateVars = useMemo<Record<string, string | number>>(() => {
+    const now = new Date();
+    const hour = now.getHours();
+    const greeting =
+      hour < 6
+        ? 'Goedenacht'
+        : hour < 12
+        ? 'Goedemorgen'
+        : hour < 18
+        ? 'Goedemiddag'
+        : 'Goedenavond';
+
+    const today = now.toLocaleDateString('nl-NL', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
+
+    const roleKey: TextKey =
+      user?.role === 'admin'
+        ? 'role.admin'
+        : user?.role === 'guest'
+        ? 'role.guest'
+        : 'role.operative';
+    const agentRole = resolveSiteText(settings.ui_texts, roleKey, { groupName });
+
+    let daysUntilDeparture = 'onbekend';
+    let departureDate = 'Nog geheim';
+    if (settings.countdown_date && settings.countdown_date.trim()) {
+      const target = new Date(settings.countdown_date);
+      if (!Number.isNaN(target.getTime())) {
+        const diffDays = Math.max(0, Math.ceil((target.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)));
+        daysUntilDeparture = String(diffDays);
+        departureDate = target.toLocaleDateString('nl-NL', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+        });
+      }
+    }
+
+    const rankIdx = user ? leaderboard.findIndex((e) => e.id === user.id) : -1;
+    const agentRank = rankIdx >= 0 ? `#${rankIdx + 1}` : '-';
+    const topAgent = leaderboard.length > 0 ? leaderboard[0].username : 'Nog onbekend';
+
+    return {
+      agentName,
+      username: agentName,
+      agentRole,
+      AgencyName: agencyName,
+      agencyName,
+      groupName,
+      siteTitle: settings.site_title || 'OPERATIE: ONBEKEND',
+      missionStatus: settings.mission_status_label || 'ACTIEF ONDERZOEK // FASE I',
+      progressPercent: `${stats.overallProgressPercent}%`,
+      solvedPuzzles: stats.solvedPuzzlesCount,
+      totalPuzzles: stats.totalPuzzles,
+      remainingPuzzles: Math.max(0, stats.totalPuzzles - stats.solvedPuzzlesCount),
+      unlockedDossiers: stats.unlockedSectionsCount,
+      totalDossiers: stats.totalSections,
+      remainingDossiers: Math.max(0, stats.totalSections - stats.unlockedSectionsCount),
+      globalDossiers: stats.globallyUnlockedSectionsCount,
+      topAgent,
+      agentRank,
+      totalAgents: leaderboard.length,
+      greeting,
+      today,
+      daysUntilDeparture,
+      departureDate,
+    };
+  }, [user, settings, groupName, agencyName, agentName, stats, leaderboard]);
+
+  const formatText = useCallback(
+    (text: string | null | undefined, vars?: Record<string, string | number>) =>
+      interpolateVariables(text, { ...templateVars, ...vars }),
+    [templateVars]
+  );
+
+  useEffect(() => {
+    document.title = `${formatText(settings.site_title || 'OPERATIE: ONBEKEND')} // ${agencyName}`;
+  }, [settings.site_title, agencyName, formatText]);
+
+  const t = useCallback(
+    (key: TextKey, vars?: Record<string, string | number>) =>
+      resolveSiteText(settings.ui_texts, key, {
+        ...templateVars,
+        ...vars,
+      }),
+    [settings.ui_texts, templateVars]
+  );
+
   return (
     <AuthContext.Provider
       value={{
         user,
         loading,
         settings,
+        groupName,
+        agencyName,
+        agentName,
+        templateVars,
+        t,
+        formatText,
         stats,
         activityLogs,
         leaderboard,

@@ -147,6 +147,8 @@ export function initDatabase(): void {
   tryAddColumn('sections', 'visible_after_section_id INTEGER');
   tryAddColumn('sections', 'visible_after_puzzle_id INTEGER');
   tryAddColumn('sections', "reveal_scope TEXT NOT NULL DEFAULT 'global'");
+  tryAddColumn('sections', "mission_status_on_unlock TEXT NOT NULL DEFAULT ''");
+  tryAddColumn('sections', "teaser_image_url TEXT NOT NULL DEFAULT ''");
   tryAddColumn('puzzles', "assigned_user_ids_json TEXT NOT NULL DEFAULT '[]'");
   tryAddColumn('puzzles', 'requires_section_id INTEGER');
   tryAddColumn('puzzles', "widget_config_json TEXT NOT NULL DEFAULT '{}'");
@@ -188,26 +190,80 @@ function seedInitialDataIfNeeded(): void {
   const existingSettings = db.prepare('SELECT COUNT(*) as count FROM site_settings').get() as { count: number };
   if (existingSettings.count === 0) {
     const defaultSettings: Record<string, string> = {
-      site_title: 'OPERATION: UNKNOWN',
+      site_title: 'OPERATIE: ONBEKEND',
+      group_name: 'Syndicate Zipfelkrötenfrosch',
+      agency_name: 'Directoraat der Inlichtingendienst',
       site_codename: 'SYNDICATE ZIPFELKRÖTENFROSCH',
       intro_message:
-        'An assignment has been prepared. Your objective is to uncover the destination. Information is classified. Access must be earned.',
+        'Er is een geheime opdracht voorbereid. Jouw doel is om de bestemming te achterhalen. Alle informatie is geheim. Toegang moet worden verdiend.',
       mission_briefing_subtext:
-        'By order of Der Zipfelkrötenfrosch: Only operatives who crack the encrypted protocols will receive the rendezvous coordinates, packing dossier, and departure schedule.',
-      mission_status_label: 'ACTIVE INVESTIGATION // PHASE I',
+        'In opdracht van Syndicate Zipfelkrötenfrosch: Alleen deelnemers die de versleutelde puzzels kraken ontvangen de verzamelcoördinaten, paklijst en het vertrekschema.',
+      mission_status_label: 'ACTIEF ONDERZOEK // FASE I',
       countdown_enabled: 'false',
       countdown_date: '',
-      countdown_heading: 'TIME UNTIL DEPARTURE',
-      countdown_completed_message: 'THE OPERATION HAS COMMENCED. RENDEZVOUS AT DESIGNATED COORDINATES.',
+      countdown_heading: 'TIJD TOT VERTREK',
+      countdown_completed_message: 'DE OPERATIE IS BEGONNEN. VERZAMEL OP DE AANGEWEZEN COÖRDINATEN.',
       visual_theme: 'zipfel_syndicate',
       group_invite_code: process.env.GROUP_INVITE_CODE || 'ZIPFEL2026',
       show_demo_credentials: 'true',
-      footer_text: 'CLASSIFIED TERMINAL // DIRECTORATE OF DER ZIPFELKRÖTENFROSCH // UNAUTHORIZED ACCESS PROHIBITED',
+      footer_text: 'GEHEIME TERMINAL // DIRECTORAAT VAN SYNDICATE ZIPFELKRÖTENFROSCH // ONBEVOEGDE TOEGANG VERBODEN',
+      ui_texts_json: '{}',
     };
 
     const insertSetting = db.prepare('INSERT OR REPLACE INTO site_settings (key, value) VALUES (?, ?)');
     for (const [key, value] of Object.entries(defaultSettings)) {
       insertSetting.run(key, value);
+    }
+  } else {
+    // Ensure group_name and ui_texts_json keys exist for existing databases
+    const hasGroupName = db.prepare("SELECT value FROM site_settings WHERE key = 'group_name'").get();
+    if (!hasGroupName) {
+      const codenameRow = db
+        .prepare("SELECT value FROM site_settings WHERE key = 'site_codename'")
+        .get() as { value: string } | undefined;
+      db.prepare("INSERT OR IGNORE INTO site_settings (key, value) VALUES ('group_name', ?)").run(
+        codenameRow?.value || 'Syndicate Zipfelkrötenfrosch'
+      );
+    }
+    db.prepare(
+      "INSERT OR IGNORE INTO site_settings (key, value) VALUES ('agency_name', 'Directoraat der Inlichtingendienst')"
+    ).run();
+    db.prepare("INSERT OR IGNORE INTO site_settings (key, value) VALUES ('ui_texts_json', '{}')").run();
+
+    // Safely migrate exact untouched English seed defaults to Dutch (never overwrites user-customized values)
+    const englishToDutchMigrations: Array<[string, string, string]> = [
+      [
+        'intro_message',
+        'An assignment has been prepared. Your objective is to uncover the destination. Information is classified. Access must be earned.',
+        'Er is een geheime opdracht voorbereid. Jouw doel is om de bestemming te achterhalen. Alle informatie is geheim. Toegang moet worden verdiend.',
+      ],
+      [
+        'mission_briefing_subtext',
+        'By order of Der Zipfelkrötenfrosch: Only operatives who crack the encrypted protocols will receive the rendezvous coordinates, packing dossier, and departure schedule.',
+        'In opdracht van de organisatie: Alleen deelnemers die de versleutelde puzzels kraken ontvangen de verzamelcoördinaten, paklijst en het vertrekschema.',
+      ],
+      [
+        'mission_status_label',
+        'ACTIVE INVESTIGATION // PHASE I',
+        'ACTIEF ONDERZOEK // FASE I',
+      ],
+      ['countdown_heading', 'TIME UNTIL DEPARTURE', 'TIJD TOT VERTREK'],
+      [
+        'countdown_completed_message',
+        'THE OPERATION HAS COMMENCED. RENDEZVOUS AT DESIGNATED COORDINATES.',
+        'DE OPERATIE IS BEGONNEN. VERZAMEL OP DE AANGEWEZEN COÖRDINATEN.',
+      ],
+      [
+        'footer_text',
+        'CLASSIFIED TERMINAL // DIRECTORATE OF DER ZIPFELKRÖTENFROSCH // UNAUTHORIZED ACCESS PROHIBITED',
+        'GEHEIME TERMINAL // ONBEVOEGDE TOEGANG VERBODEN',
+      ],
+    ];
+    const updateIfExact = db.prepare(
+      'UPDATE site_settings SET value = ? WHERE key = ? AND value = ?'
+    );
+    for (const [key, oldEn, newNl] of englishToDutchMigrations) {
+      updateIfExact.run(newNl, key, oldEn);
     }
   }
 
@@ -228,14 +284,6 @@ function seedInitialDataIfNeeded(): void {
     db.prepare(
       'INSERT INTO users (username, password_hash, role, avatar_badge) VALUES (?, ?, ?, ?)'
     ).run('AgentLukas', hashPassword('zipfel123'), 'operative', 'golden-chain');
-  } else {
-    // Ensure AgentLukas exists for testing multi-user consensus & personalized puzzles
-    const lukas = db.prepare('SELECT id FROM users WHERE username = ? COLLATE NOCASE').get('AgentLukas');
-    if (!lukas) {
-      db.prepare(
-        'INSERT INTO users (username, password_hash, role, avatar_badge) VALUES (?, ?, ?, ?)'
-      ).run('AgentLukas', hashPassword('zipfel123'), 'operative', 'golden-chain');
-    }
   }
 
   const kroeteUser = db
@@ -612,141 +660,8 @@ What beverage is foaming inside the dimpled mug held by Der Zipfelkrötenfrosch?
         1
       );
     }
-  } else {
-    // If database already existed from earlier boot, seed the Consensus Section & Personalized Puzzles if not present yet
-    const hasConsensusSection = db
-      .prepare("SELECT id FROM sections WHERE unlock_scope = 'consensus'")
-      .get();
-    if (!hasConsensusSection && kroeteUser && lukasUser) {
-      const consensusKeys = [
-        {
-          userId: kroeteUser.id,
-          username: kroeteUser.username,
-          passwordPlain: 'KROETE-ALPHA',
-          passwordHash: hashPassword('KROETE-ALPHA', true),
-        },
-        {
-          userId: lukasUser.id,
-          username: lukasUser.username,
-          passwordPlain: 'LUKAS-OMEGA',
-          passwordHash: hashPassword('LUKAS-OMEGA', true),
-        },
-      ];
 
-      db.prepare(`
-        INSERT INTO sections (
-          title, subtitle, description, unlock_mode, unlock_scope,
-          password_hash, password_plain_hint, assigned_user_ids_json, consensus_keys_json,
-          content, additional_clues_json,
-          image_url, images_json, video_url, attachments_json,
-          display_order, is_visible, is_globally_unlocked
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(
-        'Dossier 05: The Grand Consensus Destination Vault [DEMO]',
-        'CLEARANCE LEVEL 5 // MULTI-OPERATIVE CONSENSUS LOCK',
-        'Requires EVERY operative to solve their personal puzzle, obtain their personal password, and enter it here. Unlocks only after all required friends have entered their personal key!',
-        'password',
-        'consensus',
-        hashPassword('MASTER-ZIPFEL', true),
-        'Consensus Lock (AgentKroete: KROETE-ALPHA | AgentLukas: LUKAS-OMEGA)',
-        '[]',
-        JSON.stringify(consensusKeys),
-        `### 🏆 ALL OPERATIVES VERIFIED — GRAND CONSENSUS VAULT UNLOCKED! [DEMO]
-
-Every required friend in the **Zipfelkrötenfrosch** syndicate solved their personal puzzle and entered their unique personal key into this vault!
-
-Because **Multi-Operative Consensus** was required, no single operative could open this dossier alone—teamwork across the entire groupchat made this unlock possible!`,
-        JSON.stringify([
-          {
-            label: 'CONSENSUS STATUS',
-            value: '100% OF OPERATIVE KEYS VERIFIED',
-          },
-        ]),
-        '/assets/frog-hero.jpg',
-        JSON.stringify(['/assets/frog-hero.jpg']),
-        '',
-        JSON.stringify([]),
-        5,
-        1,
-        0
-      );
-
-      const insertPuzzle = db.prepare(`
-        INSERT INTO puzzles (
-          title, puzzle_type, difficulty, description, instructions,
-          image_url, audio_url, video_url, attachments_json,
-          accepted_answers_json, hints_json, hint_unlock_mode, hint_attempts_threshold,
-          success_message, explanation, next_clue_text,
-          unlocks_section_id, section_id, requires_section_id, assigned_user_ids_json,
-          display_order, is_active
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `);
-
-      insertPuzzle.run(
-        'Personal Assignment: AgentKroete’s Cigar Cipher [DEMO]',
-        'Personalized Puzzle',
-        'Personal Clearance // Eyes Only',
-        'This personalized puzzle is ONLY visible to AgentKroete! Solve it to acquire your personal password for Dossier 05 (The Grand Consensus Vault).',
-        `Greetings, **AgentKroete**. This transmission is encrypted specifically for your terminal—no other operative can see this puzzle.
-
-To obtain your personal key fragment for **Dossier 05 (The Grand Consensus Destination Vault)**, answer this question:
-
-What is the Dutch/German word for the thick cigar smoked by Der Zipfelkrötenfrosch on the blueprint?
-(Accepts: **SIGAAR**, **CIGAR**, **ZIGARRE**, or **CUBAN**)`,
-        '/assets/frog-reference.jpg',
-        '',
-        '',
-        '[]',
-        JSON.stringify(['SIGAAR', 'CIGAR', 'ZIGARRE', 'CUBAN', 'DIKKE CUBAAN']),
-        JSON.stringify(['Type SIGAAR or CIGAR.']),
-        'immediate',
-        0,
-        'PERSONAL CHALLENGE SOLVED! Your personal consensus password for Dossier 05 is: KROETE-ALPHA',
-        'Each operative receives a unique personal password from their private puzzle.',
-        'Go to Dossier 05: The Grand Consensus Destination Vault and enter your personal password: KROETE-ALPHA',
-        null,
-        null,
-        null,
-        JSON.stringify([kroeteUser.id]),
-        4,
-        1
-      );
-
-      insertPuzzle.run(
-        'Personal Assignment: AgentLukas’s Brewmaster Challenge [DEMO]',
-        'Personalized Puzzle',
-        'Personal Clearance // Eyes Only',
-        'This personalized puzzle is ONLY visible to AgentLukas! Solve it to acquire your personal password for Dossier 05 (The Grand Consensus Vault).',
-        `Greetings, **AgentLukas**. This transmission is encrypted specifically for your terminal—no other operative can see this puzzle.
-
-To obtain your personal key fragment for **Dossier 05 (The Grand Consensus Destination Vault)**, answer this question:
-
-What beverage is foaming inside the dimpled mug held by Der Zipfelkrötenfrosch?
-(Accepts: **BEER**, **BIER**, **BIERPUL**, or **BREW**)`,
-        '/assets/frog-reference.jpg',
-        '',
-        '',
-        '[]',
-        JSON.stringify(['BEER', 'BIER', 'BIERPUL', 'DUITSE BIERPUL', 'BREW']),
-        JSON.stringify(['Type BEER or BIER.']),
-        'immediate',
-        0,
-        'PERSONAL CHALLENGE SOLVED! Your personal consensus password for Dossier 05 is: LUKAS-OMEGA',
-        'Each operative receives a unique personal password from their private puzzle.',
-        'Go to Dossier 05: The Grand Consensus Destination Vault and enter your personal password: LUKAS-OMEGA',
-        null,
-        null,
-        null,
-        JSON.stringify([lukasUser.id]),
-        5,
-        1
-      );
-    }
-  }
-
-  // Seed interactive widget showcase puzzles if Morse Code demo isn't present yet
-  const hasMorseDemo = db.prepare("SELECT id FROM puzzles WHERE puzzle_type = 'Morse Code'").get();
-  if (!hasMorseDemo) {
+    // Seed interactive widget showcase puzzles on brand-new database only
     const insertWidgetDemo = db.prepare(`
       INSERT INTO puzzles (
         title, puzzle_type, difficulty, description, instructions,

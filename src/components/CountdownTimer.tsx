@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Clock, Flame } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
 interface CountdownTimerProps {
   enabled: boolean;
@@ -40,6 +41,7 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({
   heading,
   completedMessage,
 }) => {
+  const { t } = useAuth();
   const [remaining, setRemaining] = useState<TimeRemaining | null>(() =>
     enabled && targetDate ? calculateRemaining(targetDate) : null
   );
@@ -72,23 +74,23 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({
       <div className="flex flex-col items-center text-center">
         <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3.5 py-1 text-xs font-mono-classified uppercase tracking-widest text-amber-400 mb-4">
           <Clock className="w-3.5 h-3.5 animate-spin" style={{ animationDuration: '12s' }} />
-          <span>{heading || 'TIME UNTIL DEPARTURE'}</span>
+          <span>{heading || 'TIJD TOT VERTREK'}</span>
         </div>
 
         {isCompleted ? (
           <div className="py-4 px-6 rounded-xl border border-orange-500/40 bg-orange-950/30 max-w-2xl">
             <div className="flex items-center justify-center gap-2 text-orange-400 font-mono-classified font-bold text-lg md:text-xl">
               <Flame className="w-5 h-5 text-orange-400 animate-bounce" />
-              <span>{completedMessage || 'THE OPERATION HAS COMMENCED.'}</span>
+              <span>{completedMessage || 'DE OPERATIE IS BEGONNEN.'}</span>
             </div>
           </div>
         ) : (
           <div className="grid grid-cols-4 gap-3 sm:gap-5 w-full max-w-2xl">
             {[
-              { label: 'DAYS', value: remaining.days },
-              { label: 'HOURS', value: remaining.hours },
-              { label: 'MINUTES', value: remaining.minutes },
-              { label: 'SECONDS', value: remaining.seconds },
+              { label: t('countdown.days'), value: remaining.days },
+              { label: t('countdown.hours'), value: remaining.hours },
+              { label: t('countdown.minutes'), value: remaining.minutes },
+              { label: t('countdown.seconds'), value: remaining.seconds },
             ].map((unit) => (
               <div
                 key={unit.label}

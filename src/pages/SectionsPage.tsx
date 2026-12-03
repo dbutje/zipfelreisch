@@ -24,7 +24,7 @@ import type { Section } from '../types';
 import { SectionUnlockModal } from '../components/SectionUnlockModal';
 
 export const SectionsPage: React.FC = () => {
-  const { user, refreshDashboard } = useAuth();
+  const { user, t, formatText, refreshDashboard } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const [sections, setSections] = useState<Section[]>([]);
@@ -71,10 +71,52 @@ export const SectionsPage: React.FC = () => {
     await Promise.all([refreshDashboard(), loadSections()]);
   };
 
-  const renderFormattedContent = (text: string) => {
+  const renderFormattedContent = (rawText: string) => {
+    const text = formatText(rawText);
     const paragraphs = text.split(/\n\n+/);
     return paragraphs.map((block, i) => {
       const trimmed = block.trim();
+      if (!trimmed) return null;
+
+      // Full-block Markdown image: ![caption](url)
+      const mdImageMatch = trimmed.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+      if (mdImageMatch) {
+        const [, altText, imgUrl] = mdImageMatch;
+        return (
+          <figure
+            key={i}
+            className="my-3 overflow-hidden rounded-2xl border border-[#293a27] bg-black/50"
+          >
+            <img
+              src={imgUrl.trim()}
+              alt={altText || 'Dossier attachment'}
+              className="max-h-96 w-full object-contain bg-[#060906]"
+            />
+            {altText && (
+              <figcaption className="border-t border-[#1f2c1e] bg-[#0a0f0a] px-4 py-2 text-center font-mono-classified text-xs text-amber-300/90">
+                {altText}
+              </figcaption>
+            )}
+          </figure>
+        );
+      }
+
+      // Full-block bare image path or URL (e.g. /uploads/file.png or https://.../img.jpg)
+      if (/^(\/uploads\/|\/assets\/|https?:\/\/)\S+\.(png|jpe?g|gif|webp|svg)(\?\S+)?$/i.test(trimmed)) {
+        return (
+          <figure
+            key={i}
+            className="my-3 overflow-hidden rounded-2xl border border-[#293a27] bg-black/50"
+          >
+            <img
+              src={trimmed}
+              alt="Dossier illustration"
+              className="max-h-96 w-full object-contain bg-[#060906]"
+            />
+          </figure>
+        );
+      }
+
       if (trimmed.startsWith('### ')) {
         return (
           <h3
@@ -115,16 +157,38 @@ export const SectionsPage: React.FC = () => {
         );
       }
       return (
-        <p key={i} className="text-sm sm:text-base text-[#d5dbc8] leading-relaxed whitespace-pre-line">
+        <div key={i} className="text-sm sm:text-base text-[#d5dbc8] leading-relaxed whitespace-pre-line">
           {formatInlineBold(trimmed)}
-        </p>
+        </div>
       );
     });
   };
 
   const formatInlineBold = (line: string) => {
-    const parts = line.split(/(\*\*.*?\*\*)/g);
+    // Support both inline markdown images ![alt](url) and **bold** text
+    const parts = line.split(/(!\[[^\]]*\]\([^)]+\)|\*\*.*?\*\*)/g);
     return parts.map((part, idx) => {
+      const imgMatch = part.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+      if (imgMatch) {
+        const [, altText, imgUrl] = imgMatch;
+        return (
+          <span
+            key={idx}
+            className="my-2 block overflow-hidden rounded-2xl border border-[#293a27] bg-black/50"
+          >
+            <img
+              src={imgUrl.trim()}
+              alt={altText || 'Dossier image'}
+              className="max-h-96 w-full object-contain bg-[#060906]"
+            />
+            {altText && (
+              <span className="block border-t border-[#1f2c1e] bg-[#0a0f0a] px-3 py-1.5 text-center font-mono-classified text-xs text-amber-300/90">
+                {altText}
+              </span>
+            )}
+          </span>
+        );
+      }
       if (part.startsWith('**') && part.endsWith('**')) {
         return (
           <strong key={idx} className="text-white font-semibold">
@@ -150,29 +214,26 @@ export const SectionsPage: React.FC = () => {
         <div className="space-y-1.5">
           <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-xs font-mono-classified uppercase tracking-widest text-amber-400">
             <FolderLock className="w-3.5 h-3.5" />
-            <span>CLASSIFIED SYNDICATE ARCHIVES</span>
+            <span>{t('sections.badge')}</span>
           </div>
           <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-white">
-            Dossiers & Password-Protected Sections
+            {t('sections.title')}
           </h1>
-          <p className="text-xs sm:text-sm text-[#9ca38f]">
-            Supports Individual Unlocks, Global Group Unlocks, Personalized Dossiers, and
-            Multi-Operative Consensus Vaults (where every friend must enter their personal key).
-          </p>
+          <p className="text-xs sm:text-sm text-[#9ca38f]">{t('sections.subtitle')}</p>
         </div>
       </div>
 
       {loading ? (
         <div className="py-16 text-center font-mono-classified text-sm text-amber-400 animate-pulse">
-          // VERIFYING OPERATIVE CLEARANCE...
+          {t('sections.loading')}
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left Navigation Sidebar (4 Cols) */}
           <aside className="lg:col-span-4 space-y-2.5">
             <div className="px-2 pb-1 text-xs font-mono-classified uppercase tracking-widest text-[#9ca38f]">
-              // DOSSIER DIRECTORY ({sections.filter((s) => s.isUnlocked).length}/{sections.length}{' '}
-              UNLOCKED)
+              {t('sections.directoryHeader')} ({sections.filter((s) => s.isUnlocked).length}/
+              {sections.length} {t('sections.unlockedWord')})
             </div>
             {sections.map((sec, idx) => {
               const isSelected = activeSection?.id === sec.id;
@@ -194,7 +255,7 @@ export const SectionsPage: React.FC = () => {
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="text-[10px] font-mono-classified uppercase text-[#828c77]">
-                          FILE #{String(idx + 1).padStart(2, '0')}
+                          {t('sections.filePrefix')} #{String(idx + 1).padStart(2, '0')}
                         </span>
                         {sec.unlockScope === 'consensus' ? (
                           <span className="inline-flex items-center gap-1 rounded bg-orange-500/20 border border-orange-500/40 px-1.5 py-0.5 text-[9px] font-mono-classified font-bold text-orange-300">
@@ -202,35 +263,37 @@ export const SectionsPage: React.FC = () => {
                             CONSENSUS (
                             {sec.consensusStatus
                               ? `${sec.consensusStatus.verifiedCount}/${sec.consensusStatus.requiredCount}`
-                              : 'ALL'}
+                              : 'ALLE'}
                             )
                           </span>
                         ) : sec.unlockScope === 'global' ? (
                           <span className="inline-flex items-center gap-1 rounded bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-mono-classified text-amber-300">
                             <Globe className="w-2.5 h-2.5" />
-                            GLOBAL
+                            {t('home.badgeGlobal')}
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 rounded bg-[#1b251a] px-1.5 py-0.5 text-[9px] font-mono-classified text-[#a3ab98]">
                             <UserCheck className="w-2.5 h-2.5" />
-                            INDIVIDUAL
+                            {t('home.badgeIndividual')}
                           </span>
                         )}
 
                         {sec.isPersonalized && (
                           <span className="inline-flex items-center gap-1 rounded bg-purple-500/20 border border-purple-400/40 px-1.5 py-0.5 text-[9px] font-mono-classified font-bold text-purple-300">
                             <Target className="w-2.5 h-2.5" />
-                            PERSONAL
+                            {t('home.badgePersonalized')}
                           </span>
                         )}
                       </div>
                       <h3 className="font-display text-sm sm:text-base font-bold text-white">
-                        {sec.title}
+                        {formatText(sec.title)}
                       </h3>
                       {sec.firstUnlockedByName && (
                         <div className="flex items-center gap-1 text-[10px] font-mono-classified text-amber-300/90">
                           <Trophy className="w-3 h-3 text-amber-400 shrink-0" />
-                          <span>First: {sec.firstUnlockedByName}</span>
+                          <span>
+                            {t('home.firstShort')} {sec.firstUnlockedByName}
+                          </span>
                         </div>
                       )}
                     </div>
@@ -256,7 +319,7 @@ export const SectionsPage: React.FC = () => {
           <div className="lg:col-span-8">
             {!activeSection ? (
               <div className="rounded-2xl border border-[#253323] bg-[#0e140e] p-12 text-center font-mono-classified text-sm text-[#9ca38f]">
-                Select a dossier from the directory.
+                {t('sections.selectPrompt')}
               </div>
             ) : !activeSection.isUnlocked ? (
               /* LOCKED SECTION GATE */
@@ -269,26 +332,39 @@ export const SectionsPage: React.FC = () => {
                   <div className="flex flex-wrap items-center justify-center gap-2">
                     <span className="inline-flex items-center gap-2 rounded-full border border-red-500/30 bg-red-500/10 px-3.5 py-1 text-xs font-mono-classified uppercase tracking-widest text-red-300">
                       <ShieldAlert className="w-3.5 h-3.5" />
-                      <span>ACCESS RESTRICTED // CLASSIFIED DOSSIER</span>
+                      <span>{t('sections.restrictedTag')}</span>
                     </span>
                     {activeSection.isPersonalized && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-purple-500/20 border border-purple-400/40 px-3 py-1 text-xs font-mono-classified font-bold text-purple-300">
                         <Target className="w-3.5 h-3.5" />
-                        ASSIGNED TO {user?.username.toUpperCase()}
+                        {t('sections.assignedTo')} {user?.username.toUpperCase()}
                       </span>
                     )}
                   </div>
                   <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-white">
-                    {activeSection.title}
+                    {formatText(activeSection.title)}
                   </h2>
                   {activeSection.subtitle && (
                     <p className="text-xs font-mono-classified uppercase tracking-widest text-amber-400">
-                      {activeSection.subtitle}
+                      {formatText(activeSection.subtitle)}
                     </p>
                   )}
-                  <p className="text-sm text-[#a6ad9b] pt-2 leading-relaxed">
-                    {activeSection.description}
-                  </p>
+
+                  {activeSection.teaserImageUrl && (
+                    <div className="mt-4 overflow-hidden rounded-2xl border border-amber-500/35 bg-black/60 shadow-lg">
+                      <img
+                        src={activeSection.teaserImageUrl}
+                        alt={`${activeSection.title} Teaser`}
+                        className="max-h-80 w-full object-contain bg-[#060906]"
+                      />
+                    </div>
+                  )}
+
+                  {activeSection.description && (
+                    <div className="text-sm text-[#a6ad9b] pt-2 leading-relaxed space-y-2 text-left">
+                      {renderFormattedContent(activeSection.description)}
+                    </div>
+                  )}
                 </div>
 
                 {/* Unlock Scope Explanation & Consensus Checklist */}
@@ -299,10 +375,9 @@ export const SectionsPage: React.FC = () => {
                         <Users className="w-5 h-5 text-orange-400 shrink-0 mt-0.5" />
                         <div>
                           <strong className="text-orange-400 block text-sm">
-                            MULTI-OPERATIVE CONSENSUS LOCK
+                            {t('sections.consensusTitle')}
                           </strong>
-                          This dossier will ONLY unlock after every required friend has entered
-                          their personal password acquired from their Personalized Puzzle!
+                          {t('sections.consensusDesc')}
                         </div>
                       </div>
 
@@ -310,11 +385,12 @@ export const SectionsPage: React.FC = () => {
                         <div className="space-y-2.5 pt-2 border-t border-[#223020]">
                           <div className="flex items-center justify-between">
                             <span className="text-[11px] uppercase tracking-wider text-amber-400 font-bold">
-                              OPERATIVE PERSONAL KEY CHECKLIST
+                              {t('sections.consensusChecklist')}
                             </span>
                             <span className="rounded bg-amber-500/20 border border-amber-500/40 px-2 py-0.5 text-[11px] font-bold text-amber-300">
                               {activeSection.consensusStatus.verifiedCount} /{' '}
-                              {activeSection.consensusStatus.requiredCount} VERIFIED
+                              {activeSection.consensusStatus.requiredCount}{' '}
+                              {t('sections.verifiedWord')}
                             </span>
                           </div>
 
@@ -330,7 +406,9 @@ export const SectionsPage: React.FC = () => {
                               >
                                 <span className="font-bold">{op.username}</span>
                                 <span className="text-[10px] font-bold">
-                                  {op.hasVerified ? '✓ KEY ENTERED' : '🔒 AWAITING KEY'}
+                                  {op.hasVerified
+                                    ? t('sections.keyEntered')
+                                    : t('sections.awaitingKey')}
                                 </span>
                               </div>
                             ))}
@@ -338,8 +416,7 @@ export const SectionsPage: React.FC = () => {
 
                           {activeSection.consensusStatus.currentUserVerified && (
                             <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/30 p-3 text-emerald-300 text-center">
-                              ✅ You have already verified your personal password! Waiting for the
-                              remaining operatives to enter theirs.
+                              {t('sections.consensusSelfDone')}
                             </div>
                           )}
                         </div>
@@ -350,10 +427,9 @@ export const SectionsPage: React.FC = () => {
                       <Globe className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                       <div>
                         <strong className="text-amber-400 block">
-                          GLOBAL SYNDICATE UNLOCK SECTION
+                          {t('sections.globalTitle')}
                         </strong>
-                        As soon as the first friend unlocks this section, it will automatically
-                        become available for everyone and record who solved it first!
+                        {t('sections.globalDesc')}
                       </div>
                     </div>
                   ) : (
@@ -361,13 +437,12 @@ export const SectionsPage: React.FC = () => {
                       <UserCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                       <div>
                         <strong className="text-emerald-400 block">
-                          INDIVIDUAL UNLOCK SECTION
+                          {t('sections.individualTitle')}
                         </strong>
-                        Each friend must unlock this section on their own account by solving the
-                        linked puzzle or entering the direct section password.
+                        {t('sections.individualDesc')}
                         {activeSection.firstUnlockedByName && (
                           <span className="block mt-1 text-amber-300">
-                            🏆 First infiltrated by Operative{' '}
+                            {t('sections.firstInfiltrated')}{' '}
                             <strong>{activeSection.firstUnlockedByName}</strong>!
                           </span>
                         )}
@@ -387,8 +462,8 @@ export const SectionsPage: React.FC = () => {
                       <KeyRound className="w-4 h-4" />
                       <span>
                         {activeSection.unlockScope === 'consensus'
-                          ? 'Enter Your Personal Consensus Key'
-                          : 'Enter Direct Dossier Password'}
+                          ? t('sections.enterConsensusBtn')
+                          : t('sections.enterPasswordBtn')}
                       </span>
                     </button>
                   )}
@@ -401,7 +476,9 @@ export const SectionsPage: React.FC = () => {
                       className="inline-flex items-center gap-2 rounded-xl border border-amber-500/40 bg-[#162015] px-5 py-3.5 font-mono-classified text-xs font-bold uppercase tracking-wider text-amber-300 hover:bg-amber-500/15 transition cursor-pointer"
                     >
                       <Terminal className="w-4 h-4" />
-                      <span>Solve Required Puzzle: {lp.title}</span>
+                      <span>
+                        {t('sections.solveRequiredPuzzle')} {lp.title}
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -414,43 +491,43 @@ export const SectionsPage: React.FC = () => {
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 px-3 py-1 text-xs font-mono-classified font-bold text-emerald-300">
                         <Unlock className="w-3.5 h-3.5" />
-                        DECLASSIFIED // ACCESS GRANTED
+                        {t('sections.declassifiedTag')}
                       </span>
 
                       {activeSection.unlockScope === 'consensus' ? (
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-500/20 border border-orange-500/40 px-3 py-1 text-xs font-mono-classified font-bold text-orange-300">
                           <Users className="w-3.5 h-3.5" />
-                          MULTI-OPERATIVE CONSENSUS VAULT
+                          {t('sections.consensusVaultBadge')}
                         </span>
                       ) : activeSection.unlockScope === 'global' ? (
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 border border-amber-500/30 px-3 py-1 text-xs font-mono-classified text-amber-300">
                           <Globe className="w-3.5 h-3.5" />
-                          GLOBAL GROUP VAULT
+                          {t('sections.globalVaultBadge')}
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1a2419] border border-[#2e3f2c] px-3 py-1 text-xs font-mono-classified text-[#b9c0ae]">
                           <UserCheck className="w-3.5 h-3.5" />
-                          INDIVIDUAL CLEARANCE
+                          {t('sections.individualBadge')}
                         </span>
                       )}
 
                       {activeSection.isPersonalized && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-purple-500/20 border border-purple-400/40 px-3 py-1 text-xs font-mono-classified font-bold text-purple-300">
                           <Target className="w-3.5 h-3.5" />
-                          PERSONALIZED FOR YOU
+                          {t('sections.personalForYouBadge')}
                         </span>
                       )}
                     </div>
 
                     {activeSection.subtitle && (
                       <span className="text-xs font-mono-classified uppercase tracking-widest text-amber-400">
-                        {activeSection.subtitle}
+                        {formatText(activeSection.subtitle)}
                       </span>
                     )}
                   </div>
 
                   <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-white">
-                    {activeSection.title}
+                    {formatText(activeSection.title)}
                   </h2>
 
                   {activeSection.firstUnlockedByName && (
@@ -458,7 +535,7 @@ export const SectionsPage: React.FC = () => {
                       <div className="flex items-center gap-2 text-amber-200">
                         <Trophy className="w-4 h-4 text-amber-400 shrink-0" />
                         <span>
-                          UNLOCKED BY:{' '}
+                          {t('sections.unlockedByLabel')}{' '}
                           <strong className="text-amber-400 uppercase">
                             {activeSection.firstUnlockedByName}
                           </strong>
@@ -494,11 +571,36 @@ export const SectionsPage: React.FC = () => {
                     </div>
                   )}
 
+                  {activeSection.images && activeSection.images.length > 0 && (
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2 text-xs font-mono-classified uppercase tracking-widest text-amber-400">
+                        <FileText className="w-4 h-4" />
+                        <span>
+                          {t('sections.photoEvidenceHeader')} ({activeSection.images.length})
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        {activeSection.images.map((imgUrl, idx) => (
+                          <div
+                            key={idx}
+                            className="overflow-hidden rounded-2xl border border-[#293a27] bg-black/50"
+                          >
+                            <img
+                              src={imgUrl}
+                              alt={`${activeSection.title} #${idx + 1}`}
+                              className="max-h-80 w-full object-contain bg-[#060906]"
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
                   {activeSection.additionalClues && activeSection.additionalClues.length > 0 && (
                     <div className="space-y-3">
                       <div className="flex items-center gap-2 text-xs font-mono-classified uppercase tracking-widest text-amber-400">
                         <Sparkles className="w-4 h-4" />
-                        <span>// EXTRACTED CLUES & FIELD PARAMETERS</span>
+                        <span>{t('sections.cluesHeader')}</span>
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {activeSection.additionalClues.map((clue, idx) => (
@@ -507,10 +609,10 @@ export const SectionsPage: React.FC = () => {
                             className="rounded-xl border border-[#2c3d29] bg-[#0b100b] p-4 space-y-1"
                           >
                             <span className="block text-[10px] font-mono-classified uppercase tracking-widest text-amber-400">
-                              {clue.label}
+                              {formatText(clue.label)}
                             </span>
                             <p className="font-mono-classified text-xs sm:text-sm text-white font-semibold">
-                              {clue.value}
+                              {formatText(clue.value)}
                             </p>
                           </div>
                         ))}
@@ -522,7 +624,7 @@ export const SectionsPage: React.FC = () => {
                     <div className="space-y-2">
                       <div className="flex items-center gap-2 text-xs font-mono-classified uppercase text-amber-400">
                         <Video className="w-4 h-4" />
-                        <span>// ATTACHED VIDEO BRIEFING</span>
+                        <span>{t('sections.videoHeader')}</span>
                       </div>
                       {activeSection.videoUrl.includes('youtube.com') ||
                       activeSection.videoUrl.includes('youtu.be') ? (
@@ -546,7 +648,7 @@ export const SectionsPage: React.FC = () => {
                     <div className="space-y-2.5">
                       <div className="flex items-center gap-2 text-xs font-mono-classified uppercase text-amber-400">
                         <FileText className="w-4 h-4" />
-                        <span>// DOWNLOADABLE DOSSIER DOCUMENTS</span>
+                        <span>{t('sections.docsHeader')}</span>
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {activeSection.attachments.map((file, idx) => (
@@ -570,7 +672,7 @@ export const SectionsPage: React.FC = () => {
                     <div className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-5 space-y-3">
                       <div className="flex items-center gap-2 text-xs font-mono-classified uppercase tracking-widest text-amber-400 font-bold">
                         <Terminal className="w-4 h-4" />
-                        <span>// EMBEDDED DOSSIER CHALLENGES</span>
+                        <span>{t('sections.embeddedPuzzlesHeader')}</span>
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {activeSection.embeddedPuzzles.map((ep) => (
@@ -588,7 +690,7 @@ export const SectionsPage: React.FC = () => {
                                   : 'bg-amber-500/20 text-amber-300'
                               }`}
                             >
-                              {ep.isSolved ? 'SOLVED' : 'SOLVE →'}
+                              {ep.isSolved ? t('home.badgeSolved') : t('sections.solveArrow')}
                             </span>
                           </button>
                         ))}
