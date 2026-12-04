@@ -726,10 +726,33 @@ export const AdminPage: React.FC = () => {
   };
 
   const handleResetParticipant = async (id: number, name: string) => {
-    if (!window.confirm(`Reset all solved puzzles and unlocked dossiers for "${name}"?`)) return;
+    if (
+      !window.confirm(
+        `Alle opgeloste puzzels, ontgrendelde dossiers én logboekregels van "${name}" resetten?`
+      )
+    )
+      return;
     try {
       await apiFetch(`/api/admin/participants/${id}/reset`, { method: 'POST' });
-      showNotice(`Progress reset for ${name}.`);
+      showNotice(`Voortgang en logboek van ${name} gereset.`);
+      await Promise.all([loadAdminOverview(), refreshDashboard()]);
+    } catch (err: any) {
+      showNotice(err.message);
+    }
+  };
+
+  const handleClearActivityLogs = async () => {
+    if (
+      !window.confirm(
+        'Het volledige chronologische logboek wissen? (Opgeloste puzzels en dossiers blijven behouden, alleen de logboekmeldingen worden verwijderd.)'
+      )
+    )
+      return;
+    try {
+      const res = await apiFetch<{ message: string }>('/api/admin/activity-logs/clear', {
+        method: 'POST',
+      });
+      showNotice(res.message);
       await Promise.all([loadAdminOverview(), refreshDashboard()]);
     } catch (err: any) {
       showNotice(err.message);
@@ -737,11 +760,11 @@ export const AdminPage: React.FC = () => {
   };
 
   const handleDeleteParticipant = async (id: number, name: string) => {
-    if (!window.confirm(`Delete account "${name}"?`)) return;
+    if (!window.confirm(`Account "${name}" en bijbehorende logboekregels verwijderen?`)) return;
     try {
       await apiFetch(`/api/admin/participants/${id}`, { method: 'DELETE' });
-      showNotice(`Account ${name} deleted.`);
-      await loadAdminOverview();
+      showNotice(`Account ${name} verwijderd.`);
+      await Promise.all([loadAdminOverview(), refreshDashboard()]);
     } catch (err: any) {
       showNotice(err.message);
     }
@@ -2952,17 +2975,27 @@ export const AdminPage: React.FC = () => {
                 onSubmit={handleCreateParticipant}
                 className="rounded-3xl border-2 border-amber-500/40 bg-[#101710] p-6 space-y-4 shadow-xl"
               >
-                <div className="space-y-1">
-                  <span className="text-[10px] font-mono-classified uppercase tracking-widest text-amber-400">
-                    // ACCOUNTBEHEER
-                  </span>
-                  <h3 className="font-display text-xl font-bold text-white">
-                    Account Aanmaken voor Vriend (Admin, Agent of Gast)
-                  </h3>
-                  <p className="text-xs text-[#9ca38f]">
-                    Maak een account en startwachtwoord aan voor elk groepslid. Na het inloggen
-                    kunnen zij zelf hun wachtwoord wijzigen, of jij kunt het hieronder aanpassen.
-                  </p>
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-mono-classified uppercase tracking-widest text-amber-400">
+                      // ACCOUNTBEHEER
+                    </span>
+                    <h3 className="font-display text-xl font-bold text-white">
+                      Account Aanmaken voor Vriend (Admin, Agent of Gast)
+                    </h3>
+                    <p className="text-xs text-[#9ca38f]">
+                      Maak een account en startwachtwoord aan voor elk groepslid. Na het inloggen
+                      kunnen zij zelf hun wachtwoord wijzigen, of jij kunt het hieronder aanpassen.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleClearActivityLogs}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-red-500/35 bg-red-950/30 px-3.5 py-2 font-mono-classified text-xs text-red-300 hover:bg-red-950/60 cursor-pointer shrink-0"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Chronologisch Logboek Wissen</span>
+                  </button>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-1">

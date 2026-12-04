@@ -702,7 +702,12 @@ router.post('/sections/:id/reset-global', (req: AuthenticatedRequest, res: Respo
     WHERE id = ?`
   ).run(sectionId);
   db.prepare('DELETE FROM user_section_unlocks WHERE section_id = ?').run(sectionId);
-  res.json({ message: 'Section lock state and first-solver record reset.' });
+  db.prepare(
+    `DELETE FROM activity_logs
+     WHERE target_id = ?
+       AND event_type IN ('SECTION_UNLOCKED', 'GLOBAL_SECTION_UNLOCKED', 'CONSENSUS_SECTION_UNLOCKED', 'CONSENSUS_KEY_VERIFIED')`
+  ).run(sectionId);
+  res.json({ message: 'Dossierslot, eerste-oplosser en bijbehorende logboekregels zijn gereset.' });
 });
 
 /**
@@ -797,8 +802,20 @@ router.put('/participants/:id', (req: AuthenticatedRequest, res: Response) => {
  */
 router.post('/participants/:id/reset', (req: AuthenticatedRequest, res: Response) => {
   const targetUserId = Number(req.params.id);
+  const targetUser = db
+    .prepare('SELECT username FROM users WHERE id = ?')
+    .get(targetUserId) as { username: string } | undefined;
+
   db.prepare('DELETE FROM user_puzzle_progress WHERE user_id = ?').run(targetUserId);
   db.prepare('DELETE FROM user_section_unlocks WHERE user_id = ?').run(targetUserId);
+
+  if (targetUser) {
+    db.prepare(
+      'DELETE FROM activity_logs WHERE user_id = ? OR username = ? COLLATE NOCASE'
+    ).run(targetUserId, targetUser.username);
+  } else {
+    db.prepare('DELETE FROM activity_logs WHERE user_id = ?').run(targetUserId);
+  }
 
   db.prepare(
     'UPDATE puzzles SET first_solved_by_user_id = NULL, first_solved_by_name = NULL, first_solved_at = NULL WHERE first_solved_by_user_id = ?'
@@ -814,7 +831,16 @@ router.post('/participants/:id/reset', (req: AuthenticatedRequest, res: Response
     WHERE first_unlocked_by_user_id = ? OR unlock_scope = 'consensus'`
   ).run(targetUserId);
 
-  res.json({ message: 'Operative progress has been completely reset.' });
+  res.json({ message: 'Voortgang en chronologisch logboek van deze speler zijn volledig gereset.' });
+});
+
+/**
+ * POST /api/admin/activity-logs/clear
+ * Clears all entries from the chronological activity logbook.
+ */
+router.post('/activity-logs/clear', (_req: AuthenticatedRequest, res: Response) => {
+  db.prepare('DELETE FROM activity_logs').run();
+  res.json({ message: 'Het volledige chronologische logboek is gewist.' });
 });
 
 /**
@@ -823,11 +849,37 @@ router.post('/participants/:id/reset', (req: AuthenticatedRequest, res: Response
 router.delete('/participants/:id', (req: AuthenticatedRequest, res: Response) => {
   const targetUserId = Number(req.params.id);
   if (targetUserId === req.user!.id) {
-    res.status(400).json({ error: 'You cannot delete your own active Admin account.' });
+    res.status(400).json({ error: 'Je kunt je eigen actieve Admin-account niet verwijderen.' });
     return;
   }
+
+  const targetUser = db
+    .prepare('SELECT username FROM users WHERE id = ?')
+    .get(targetUserId) as { username: string } | undefined;
+
+  if (targetUser) {
+    db.prepare(
+      'DELETE FROM activity_logs WHERE user_id = ? OR username = ? COLLATE NOCASE'
+    ).run(targetUserId, targetUser.username);
+  } else {
+    db.prepare('DELETE FROM activity_logs WHERE user_id = ?').run(targetUserId);
+  }
+
+  db.prepare(
+    'UPDATE puzzles SET first_solved_by_user_id = NULL, first_solved_by_name = NULL, first_solved_at = NULL WHERE first_solved_by_user_id = ?'
+  ).run(targetUserId);
+
+  db.prepare(
+    `UPDATE sections SET
+      first_unlocked_by_user_id = NULL,
+      first_unlocked_by_name = NULL,
+      first_unlocked_at = NULL,
+      first_unlock_method = NULL
+    WHERE first_unlocked_by_user_id = ?`
+  ).run(targetUserId);
+
   db.prepare('DELETE FROM users WHERE id = ?').run(targetUserId);
-  res.json({ message: 'Account removed from Syndicate roster.' });
+  res.json({ message: 'Account en bijbehorende logboekregels zijn verwijderd.' });
 });
 
 /**

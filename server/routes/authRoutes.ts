@@ -162,6 +162,7 @@ router.post('/preview-mode', requireAuth, requireAdmin, (req: AuthenticatedReque
   if (resetProgress) {
     db.prepare('DELETE FROM user_puzzle_progress WHERE user_id = ?').run(adminId);
     db.prepare('DELETE FROM user_section_unlocks WHERE user_id = ?').run(adminId);
+    db.prepare('DELETE FROM activity_logs WHERE user_id = ?').run(adminId);
     db.prepare(
       'UPDATE puzzles SET first_solved_by_user_id = NULL, first_solved_by_name = NULL, first_solved_at = NULL WHERE first_solved_by_user_id = ?'
     ).run(adminId);
